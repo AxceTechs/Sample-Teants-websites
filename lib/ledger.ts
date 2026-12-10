@@ -1,0 +1,20 @@
+import { format, intervalToDuration, parseISO, formatDuration } from "date-fns";
+import type { Pool, PoolClient } from "pg";
+import { toMinor } from "./money";
+import { arrears, charges, paidUntil, type Terms } from "./rent";
+export const LEASES = `SELECT l.*, u.label, h.id AS house_id, h.nickname, h.address, t.id AS tenant_id, t.full_name, t.phone,
+  COALESCE((SELECT sum(amount) FROM payments p WHERE p.lease_id=l.id AND p.voided_at IS NULL),0) AS paid
+  FROM leases l JOIN units u ON u.id=l.unit_id JOIN houses h ON h.id=u.house_id
+  LEFT JOIN lease_tenants lt ON lt.lease_id=l.id AND lt.is_primary LEFT JOIN tenants t ON t.id=lt.tenant_id`;
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
+export const day = (d: string) => format(parseISO(d), "dd MMM yyyy");
+export const overdue = (due: string) => due === today() ? "Due today" :
+  `Overdue ${formatDuration(intervalToDuration({ start: parseISO(due), end: parseISO(today()) }), { format: ["years", "months", "days"] })}`;
+export async function ledger(db: Pool | PoolClient, where = "", args: string[] = []) {
+  const { rows } = await db.query(`${LEASES} ${where}`, args);
+  return rows.map((l) => {
+    const terms: Terms = { start: l.start_date, end: l.end_date, trackFrom: l.track_from, count: l.period_count, unit: l.period_unit, amount: toMinor(l.rent_amount) };
+    const list = charges(terms, today(), toMinor(l.paid));
+    return { ...l, terms, list, owed: arrears(list, today()), until: paidUntil(list), since: list.find((c) => c.start <= today() && c.paid < c.due)?.start };
+  });
+}
