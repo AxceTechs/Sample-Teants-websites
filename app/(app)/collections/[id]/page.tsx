@@ -1,3 +1,6 @@
+import { Modal } from "@/components/modal";
+import { Header, card, primary } from "@/components/ui";
+import { House, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -13,15 +16,16 @@ export default async function Collection({ params }: { params: Promise<{ id: str
   if (!c.rows[0]) notFound();
   return (
     <>
-      <h1 className="text-2xl font-bold">{c.rows[0].name}</h1>
-      {houses.rows.length === 0 && <p>No houses yet. Add the first one below.</p>}
+      <Header back="/" title={c.rows[0].name} />
+      <p className="text-center">Choose which house to view details</p>
+      {houses.rows.length === 0 && <p>No houses yet. Tap Add house to start.</p>}
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {houses.rows.map((h) => (
-          <li key={h.id}><Link href={`/houses/${h.id}`} className="blob grid min-h-32 place-content-center break-words p-4 text-center font-bold">
+          <li key={h.id}><Link href={`/houses/${h.id}`} className={card}><House />
             {h.nickname}<span className="text-sm font-normal">{h.location}</span></Link></li>
         ))}
       </ul>
-      <h2 className="text-xl font-bold">Add a house</h2>
+      <Modal title="Add a house" className={`${primary} mx-auto`} trigger={<><Plus size={18} />Add house</>}>
       <ActionForm action={addHouse}>
         <input type="hidden" name="collection" value={id} />
         <input name="nickname" required placeholder="Nickname" aria-label="Nickname" className="field" />
@@ -33,7 +37,7 @@ export default async function Collection({ params }: { params: Promise<{ id: str
         </select>
         <input name="units" type="number" min={0} max={200} required placeholder="Number of apartments or plots" aria-label="Number of apartments or plots" className="field" />
         <Submit>Add house</Submit>
-      </ActionForm>
+      </ActionForm></Modal>
     </>
   );
 }
