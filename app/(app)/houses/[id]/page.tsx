@@ -8,6 +8,7 @@ import { Modal } from "@/components/modal";
 import { Bar, Header, primary } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { ledger } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
 export default async function House({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -20,6 +21,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
       LEFT JOIN tenants t ON t.id=lt.tenant_id
       WHERE u.house_id=$1 AND u.archived_at IS NULL ORDER BY length(u.label), u.label`, [id]),
     pool.query("SELECT id, full_name FROM tenants ORDER BY full_name")]);
+  const late = new Set((await ledger(pool, "WHERE h.id=$1 AND l.end_date IS NULL", [id])).filter((l) => l.since).map((l) => l.unit_id));
   const house = h.rows[0];
   if (!house) notFound();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
@@ -39,7 +41,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.tenant_id ? "/defaults/tenant-default.jpg" : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 rounded-full bg-[#3B2B28] object-cover" />
                 <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-white/70">{u.full_name ?? "Empty"}</span></span>
-                <Eye size={20} />
+                {late.has(u.id) && <b className="text-sm text-red-500">Not Paid</b>}<Eye size={20} />
               </>}>
               {u.tenant_id ? <>
                 <Bar label="Name" value={u.full_name} />

@@ -5,6 +5,9 @@ import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { pool } from "@/lib/db/client";
 import { ASSIGN } from "@/lib/db/sql";
+import { ledger, today } from "@/lib/ledger";
+import { arrears, charges, paidUntil } from "@/lib/rent";
+import { toMinor } from "@/lib/money";
 
 const text = z.string().trim().min(1).max(200);
 const house = z.object({ collection: z.string().uuid(), nickname: text, address: text, location: text,
@@ -82,4 +85,44 @@ export async function endLease(leaseId: string) {
   await requireSession();
   await pool.query("WITH l AS (UPDATE leases SET end_date=GREATEST(start_date, (now() AT TIME ZONE 'Africa/Douala')::date) WHERE id=$1 AND end_date IS NULL RETURNING id, end_date) UPDATE lease_tenants t SET left_on=l.end_date FROM l WHERE t.lease_id=l.id", [leaseId]);
   revalidatePath("/", "layout");
+}
+const payment = z.object({ amount: z.coerce.number().positive().max(1e10), paidOn: date, method: z.enum(["cash", "bank_transfer", "mobile_money", "other"]),
+  reference: z.string().trim().max(100), note: z.string().trim().max(500) });
+export async function recordPayment(leaseId: string, _: string, form: FormData) {
+  const user = await requireSession();
+  const p = payment.safeParse(Object.fromEntries(form));
+  if (!p.success || p.data.paidOn > today()) return "Check the amount and date (not in the future)";
+  const d = p.data;
+  const db = await pool.connect();
+  let id = "";
+  try {
+    await db.query("BEGIN");
+    await db.query("SELECT 1 FROM leases WHERE id=$1 FOR UPDATE", [leaseId]);
+    const [l] = await ledger(db, "WHERE l.id=$1", [leaseId]);
+    if (l.currency === "XAF" && !Number.isInteger(d.amount)) return "XAF has no decimals";
+    const total = toMinor(l.paid) + toMinor(String(d.amount));
+    const after = charges(l.terms, today(), total);
+    const credit = total - after.reduce((s, c) => s + c.paid, 0);
+    if (credit > 0 && !l.end_date) return "Amount is too far in advance";
+    const lines = after.map((c) => ({ start: c.start, end: c.end, balance: c.due - c.paid, applied: c.paid - (l.list.find((b: { start: string }) => b.start === c.start)?.paid ?? 0) })).filter((x) => x.applied > 0);
+    const snapshot = { org: [process.env.ORG_NAME ?? "AJC Assets", process.env.ORG_ADDRESS, process.env.ORG_PHONE].filter(Boolean), tenant: l.full_name,
+      place: `${l.nickname}, ${l.label}, ${l.address}`, lines, owed: arrears(after, today()), credit, until: paidUntil(after) };
+    id = (await db.query(`INSERT INTO payments (lease_id, paid_by_tenant_id, amount, currency, paid_on, method, reference, note, snapshot, created_by)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      [leaseId, l.tenant_id, d.amount, l.currency, d.paidOn, d.method, d.reference || null, d.note || null, JSON.stringify(snapshot), user])).rows[0].id;
+    await db.query("COMMIT");
+  } finally {
+    if (!id) await db.query("ROLLBACK");
+    db.release();
+  }
+  revalidatePath("/", "layout");
+  redirect(`/receipts/${id}`);
+}
+export async function voidPayment(id: string, _: string, form: FormData) {
+  const user = await requireSession();
+  const reason = text.safeParse(form.get("reason"));
+  if (!reason.success) return "Give a reason";
+  await pool.query("UPDATE payments SET voided_at=now(), voided_by=$2, void_reason=$3 WHERE id=$1 AND voided_at IS NULL", [id, user, reason.data]);
+  revalidatePath("/", "layout");
+  return "";
 }
