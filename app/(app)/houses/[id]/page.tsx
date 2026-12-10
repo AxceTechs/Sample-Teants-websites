@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format, intervalToDuration, parseISO } from "date-fns";
-import { Eye, House as HouseIcon, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, MapPin, Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
 import { PhotoUpload } from "@/components/photo";
 import { Modal } from "@/components/modal";
-import { Bar, Header, primary } from "@/components/ui";
+import { Bar, Empty, Go, Header, Stat, ghost, primary, rowCard } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
 import { ledger } from "@/lib/ledger";
@@ -37,47 +37,59 @@ export default async function House({ params }: { params: Promise<{ id: string }
   const house = h.rows[0];
   if (!house) notFound();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
+  const occupied = units.rows.filter((u) => u.tenant_id).length;
   return (
     <>
       <Header back={`/collections/${house.collection_id}`} title={house.nickname}>
         <Modal title="Add unit" className={primary} trigger={<><Plus size={18} />Add unit</>}>
-          <ActionForm action={addUnit.bind(null, id)}><input name="label" required placeholder="Unit or plot name" aria-label="Unit or plot name" className="field" /><Submit>Add unit</Submit></ActionForm>
+          <ActionForm single action={addUnit.bind(null, id)}><input name="label" required placeholder="Unit or plot name" aria-label="Unit or plot name" className="field" /><Submit>Add unit</Submit></ActionForm>
         </Modal>
       </Header>
-      <p className="flex items-center gap-2 italic text-[#D8C24A]"><HouseIcon size={18} />Location: {house.location}, {house.address}</p>
-      <div className="grid grid-cols-2 gap-3">{[1, 2].map((n) => { const v = photos.find((x) => x.slot === n)?.v; return (
+      <p className="flex items-start gap-2 text-accent"><MapPin size={18} className="mt-0.5 shrink-0" /><span className="min-w-0 break-words">{house.location}, {house.address}</span></p>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">{[1, 2].map((n) => { const v = photos.find((x) => x.slot === n)?.v; return (
         <div key={n}>
-          <div className="blob grid h-32 place-items-center overflow-hidden !rounded-2xl sm:h-48">
+          <div className="grid h-36 place-items-center overflow-hidden rounded-[2rem] border border-line/10 bg-surface sm:h-60">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v ? `/images/house/${id}/${n}?v=${v}` : `/defaults/house-default-${n}.png`} alt={`House photo ${n}`} className={v ? "h-full w-full object-cover" : `h-16 ${n === 2 ? "brightness-0 invert" : ""}`} />
+            <img src={v ? `/images/house/${id}/${n}?v=${v}` : `/defaults/house-default-${n}.png`} alt={`House photo ${n}`} className={v ? "h-full w-full object-cover" : `h-16 ${n === 2 ? "brightness-0 invert light:invert-0" : "light:brightness-0"}`} />
           </div>
           <PhotoUpload kind="house" id={id} slot={n} has={!!v} />
         </div>); })}</div>
-      <ul className="grid gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-3 gap-3">
+        <Stat label="Units" value={units.rows.length} />
+        <Stat label="Occupied" value={occupied} />
+        <Stat label="Overdue" value={late.size} tone="danger" />
+      </div>
+      {units.rows.length === 0 && <Empty title="No units yet">Tap Add unit to create the first one.</Empty>}
+      <ul className="grid gap-3 md:grid-cols-2">
         {units.rows.map((u) => (
           <li key={u.id}>
-            <Modal title={u.tenant_id ? "Summary" : u.label} className="flex w-full items-center gap-3 rounded-2xl bg-[#14161C] p-3 text-left hover:bg-[#0B1626]"
+            <Modal title={u.tenant_id ? "Summary" : u.label} className={rowCard}
               trigger={<>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 rounded-full bg-[#3B2B28] object-cover" />
-                <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-white/70">{u.full_name ?? "Empty"}</span></span>
-                {late.has(u.id) && <b className="text-sm text-red-500">Not Paid</b>}<Eye size={20} />
+                <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 shrink-0 rounded-full bg-raised object-cover" />
+                <span className="min-w-0 flex-1 break-words font-semibold">{u.label}<span className="block text-sm font-normal text-muted">{u.full_name ?? "No tenant"}</span></span>
+                {late.has(u.id) ? <span className="badge badge-danger">Not paid</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
+                <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
               {u.tenant_id ? <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src(u)} alt={u.full_name} loading="lazy" className="h-64 w-full rounded-lg object-cover object-top" />
-                <h3 className="text-lg font-bold">Information on tenant in {u.label}</h3>
-                <Bar label="Name:" value={u.full_name} />
-                <Bar label="Rent:" value={money(toMinor(u.rent_amount), u.currency)} />
-                <Bar label="Start date:" value={format(parseISO(u.start_date), "dd-MM-yyyy")} />
-                <Link href={`/tenants/${u.tenant_id}`} className="inline-block rounded-lg bg-gray-200 px-4 py-2 text-black">Edit</Link>
-                <h3 className="text-lg font-bold">Information on rent in {u.label}</h3>
-                <Bar color="to-[#1FA88A]" label="Rent/month" value={money(Math.round(toMinor(u.rent_amount) / months(u.period_count, u.period_unit)), u.currency)} />
-                <Bar color="to-[#1FA88A]" label="Duration of residency" value={stay(u.start_date, today)} />
-                <Bar color="to-[#C2255C]" label="Paid until" value={until.get(u.id) ? format(parseISO(until.get(u.id)!), "dd-MM-yyyy") : "Not yet"} />
-                <Link href={`/tenants/${u.tenant_id}`} className={primary}>Open full page</Link>
+                <img src={src(u)} alt={u.full_name} loading="lazy" className="h-64 w-full rounded-3xl object-cover object-top" />
+                <h3 className="font-display text-2xl">Tenant in {u.label}</h3>
+                <div className="space-y-2">
+                  <Bar label="Name" value={u.full_name} />
+                  <Bar label="Rent" value={money(toMinor(u.rent_amount), u.currency)} />
+                  <Bar label="Start date" value={format(parseISO(u.start_date), "dd-MM-yyyy")} />
+                </div>
+                <Link href={`/tenants/${u.tenant_id}`} className={ghost}>Edit tenant</Link>
+                <h3 className="font-display text-2xl">Rent in {u.label}</h3>
+                <div className="space-y-2">
+                  <Bar tone="green" label="Rent per month" value={money(Math.round(toMinor(u.rent_amount) / months(u.period_count, u.period_unit)), u.currency)} />
+                  <Bar tone="green" label="Time in residence" value={stay(u.start_date, today)} />
+                  <Bar tone="rose" label="Paid until" value={until.get(u.id) ? format(parseISO(until.get(u.id)!), "dd-MM-yyyy") : "Not yet"} />
+                </div>
+                <Link href={`/tenants/${u.tenant_id}`} className="btn btn-primary btn-go w-full justify-between !pl-6"><span>Open full page</span><Go /></Link>
               </> : <>
-                <p>This unit is empty. Add a tenant below.</p>
+                <p className="text-muted">This unit is empty. Add a tenant below.</p>
                 <ActionForm action={assignTenant.bind(null, u.id)}>
                   <select name="tenant" aria-label="Existing tenant" className="field sm:col-span-2"><option value="">New tenant</option>{tenants.rows.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}</select>
                   <input name="name" placeholder="New tenant name" aria-label="New tenant name" className="field" />

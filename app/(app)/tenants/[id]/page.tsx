@@ -1,18 +1,19 @@
 import Link from "next/link";
+import { ChevronRight, Pencil, Receipt } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
 import { PhotoUpload } from "@/components/photo";
 import { editTenant } from "@/app/photos";
 import { Modal } from "@/components/modal";
-import { Bar, Header, primary } from "@/components/ui";
+import { Bar, Go, Header, ghost } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
 import { pool } from "@/lib/db/client";
 import { day, ledger, overdue, today } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
 import { state, type Charge } from "@/lib/rent";
-const labels = { paid: ["Paid", "text-green-400"], advance: ["Advance", "text-sky-400"], advance_partial: ["Advance (partial)", "text-sky-400"],
-  partial: ["Partial", "text-yellow-400"], unpaid: ["Not Paid", "text-red-500"], upcoming: ["Upcoming", ""] };
+const labels = { paid: ["Paid", "badge-ok"], advance: ["Advance", "badge-info"], advance_partial: ["Advance (partial)", "badge-info"],
+  partial: ["Partial", "badge-warn"], unpaid: ["Not paid", "badge-danger"], upcoming: ["Upcoming", ""] };
 export default async function Tenant({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
@@ -24,20 +25,26 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
   return (
     <>
       <Header back="/tenants" title={t.rows[0].full_name} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={t.rows[0].photo ? `/images/tenant/${id}/1?v=${t.rows[0].photo}` : "/defaults/tenant-default.jpg"} alt={t.rows[0].full_name} className="mx-auto h-40 w-40 rounded-full object-cover" />
-      <PhotoUpload kind="tenant" id={id} has={!!t.rows[0].photo} />
-      <Modal title="Edit tenant" className="rounded-lg bg-gray-200 px-4 py-2 text-black" trigger="Edit">
-        <ActionForm action={editTenant.bind(null, id)}><input name="name" required defaultValue={t.rows[0].full_name} aria-label="Name" className="field" /><input name="phone" defaultValue={t.rows[0].phone ?? ""} placeholder="Phone" aria-label="Phone" className="field" /><Submit>Save changes</Submit></ActionForm>
-      </Modal>
-      <Bar label="Phone" value={t.rows[0].phone ?? "Not given"} />
+      <section className="panel flex flex-col items-center gap-3 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={t.rows[0].photo ? `/images/tenant/${id}/1?v=${t.rows[0].photo}` : "/defaults/tenant-default.jpg"} alt={t.rows[0].full_name} className="h-36 w-36 rounded-full border-4 border-raised object-cover sm:h-44 sm:w-44" />
+        <PhotoUpload kind="tenant" id={id} has={!!t.rows[0].photo} />
+        <div className="w-full max-w-md space-y-2 pt-2">
+          <Bar label="Phone" value={t.rows[0].phone ?? "Not given"} />
+          <Modal title="Edit tenant" className={`${ghost} w-full`} trigger={<><Pencil size={16} />Edit tenant</>}>
+            <ActionForm action={editTenant.bind(null, id)}><input name="name" required defaultValue={t.rows[0].full_name} aria-label="Name" className="field" /><input name="phone" defaultValue={t.rows[0].phone ?? ""} placeholder="Phone" aria-label="Phone" className="field" /><Submit>Save changes</Submit></ActionForm>
+          </Modal>
+        </div>
+      </section>
       {leases.map((l) => (
-        <section key={l.id} className="space-y-2 rounded-2xl bg-[#14161C] p-4">
-          <h2 className="font-bold">{l.nickname}, {l.label}{l.end_date && " (ended)"}</h2>
-          <Bar label="Rent" value={`${money(l.terms.amount, l.currency)} every ${l.period_count} ${l.period_unit}(s)`} />
-          <Bar label="Paid until" value={l.until ? day(l.until) : "Not yet"} />
-          {l.since && <p className="font-bold text-red-500">{money(l.owed, l.currency)} owed. {overdue(l.since)}</p>}
-          <Modal title="Record payment" className={primary} trigger="Record payment">
+        <section key={l.id} className="panel space-y-4">
+          <h2 className="font-display text-3xl leading-tight">{l.nickname}, {l.label}{l.end_date && <span className="ml-2 align-middle text-base text-muted">(ended)</span>}</h2>
+          <div className="space-y-2">
+            <Bar label="Rent" value={`${money(l.terms.amount, l.currency)} every ${l.period_count} ${l.period_unit}(s)`} />
+            <Bar tone="rose" label="Paid until" value={l.until ? day(l.until) : "Not yet"} />
+          </div>
+          {l.since && <p className="rounded-2xl bg-danger/10 px-4 py-3 font-semibold text-danger">{money(l.owed, l.currency)} owed. {overdue(l.since)}</p>}
+          <Modal title="Record payment" className="btn btn-primary btn-go w-full justify-between !pl-6 sm:w-auto sm:gap-6" trigger={<><span>Record payment</span><Go /></>}>
             <ActionForm action={recordPayment.bind(null, l.id)}>
               <label>Amount ({l.currency})<input name="amount" type="number" step="0.01" required defaultValue={(l.list.find((c: Charge) => c.paid < c.due)?.due ?? l.terms.amount) / 100} className="field" /></label>
               <label>Paid on<input name="paidOn" type="date" required max={today()} defaultValue={today()} className="field" /></label>
@@ -47,11 +54,19 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
               <Submit>Save payment</Submit>
             </ActionForm>
           </Modal>
-          <ul>{[...(l.list as Charge[])].reverse().map((c) => { const [name, color] = labels[state(c, today())]; return (
-            <li key={c.start} className="flex justify-between gap-2 border-b border-white/10 py-2"><span>{day(c.start)}</span><span className={`text-right ${color}`}>{name}{c.paid < c.due && `, balance ${money(c.due - c.paid, l.currency)}`}</span></li>); })}</ul>
-          {payments.rows.filter((p) => p.lease_id === l.id).map((p) => (
-            <Link key={p.id} href={`/receipts/${p.id}`} className="block py-1 underline">Receipt {p.receipt_no}: {money(toMinor(p.amount), p.currency)} on {day(p.paid_on)}{p.voided_at && " (void)"}</Link>))}
-          {!l.end_date && <form action={endLease.bind(null, l.id)}><Submit quiet ask="End this lease? The unit becomes empty.">End lease</Submit></form>}
+          <ul className="divide-y divide-line/10">{[...(l.list as Charge[])].reverse().map((c) => { const [name, tone] = labels[state(c, today())]; return (
+            <li key={c.start} className="flex flex-wrap items-center justify-between gap-2 py-3"><span>{day(c.start)}</span><span className="flex flex-wrap items-center justify-end gap-2 text-right"><span className={`badge ${tone}`}>{name}</span>{c.paid < c.due && <span className="text-sm text-muted">balance {money(c.due - c.paid, l.currency)}</span>}</span></li>); })}</ul>
+          {payments.rows.some((p) => p.lease_id === l.id) && <div className="space-y-2">
+            <h3 className="font-display text-2xl">Receipts</h3>
+            {payments.rows.filter((p) => p.lease_id === l.id).map((p) => (
+              <Link key={p.id} href={`/receipts/${p.id}`} className="flex items-center gap-3 rounded-2xl bg-raised px-4 py-3 transition hover:bg-ink/10">
+                <Receipt size={18} className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 break-words text-sm">No. {p.receipt_no}: <b>{money(toMinor(p.amount), p.currency)}</b> on {day(p.paid_on)}</span>
+                {p.voided_at && <span className="badge badge-danger">Void</span>}
+                <ChevronRight size={16} className="shrink-0 text-muted" />
+              </Link>))}
+          </div>}
+          {!l.end_date && <form action={endLease.bind(null, l.id)} className="flex justify-center"><Submit quiet ask="End this lease? The unit becomes empty.">End lease</Submit></form>}
         </section>
       ))}
     </>

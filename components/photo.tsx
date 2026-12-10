@@ -22,13 +22,13 @@ export function PhotoUpload({ kind, id, slot = 1, has }: { kind: "house" | "tena
     } catch { setError("Could not save the photo"); }
   });
   return (
-    <div className="flex flex-wrap items-center justify-center gap-4 text-sm">
-      <label className="flex min-h-11 cursor-pointer items-center gap-2">
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}{has ? "Replace photo" : "Add photo"}
+    <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm">
+      <label className="btn btn-ghost !min-h-10 cursor-pointer !px-4 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}{has ? "Replace photo" : "Add photo"}
         <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => send(e.target.files?.[0])} />
       </label>
-      {has && <button type="button" aria-label="Remove photo" disabled={busy} onClick={() => send()} className="p-2 text-red-500"><Trash2 size={18} /></button>}
-      <span role="alert" className="text-red-500">{error}</span>
+      {has && <button type="button" aria-label="Remove photo" disabled={busy} onClick={() => send()} className="icon-btn !h-10 !w-10 text-danger hover:!bg-danger/10"><Trash2 size={16} /></button>}
+      {error && <span role="alert" className="text-danger">{error}</span>}
     </div>
   );
 }

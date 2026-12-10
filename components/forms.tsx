@@ -7,12 +7,12 @@ export function Submit({ children, ask, quiet }: { children: React.ReactNode; as
   const { pending } = useFormStatus();
   return (
     <button disabled={pending} onClick={(e) => { if (ask && !confirm(ask)) e.preventDefault(); }}
-      className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-bold disabled:opacity-60 ${quiet ? "text-red-400" : "bg-white text-black"}`}>
+      className={`btn sm:col-span-2 ${quiet ? "btn-quiet" : "btn-primary"}`}>
       {pending && <Loader2 size={18} className="animate-spin" />}{children}
     </button>
   );
 }
-export function ActionForm({ action, children }: { action: (error: string, form: FormData) => Promise<string>; children: React.ReactNode }) {
+export function ActionForm({ action, children, single }: { action: (error: string, form: FormData) => Promise<string>; children: React.ReactNode; single?: boolean }) {
   const ref = useRef<HTMLFormElement>(null);
   const [error, run] = useActionState(async (prev: string, form: FormData) => {
     const result = await action(prev, form);
@@ -20,9 +20,9 @@ export function ActionForm({ action, children }: { action: (error: string, form:
     return result;
   }, "");
   return (
-    <form ref={ref} action={run} className="grid gap-3 sm:grid-cols-2">
+    <form ref={ref} action={run} className={`form grid gap-4 ${single ? "" : "sm:grid-cols-2"}`}>
       {children}
-      <p role="alert" className="text-red-400 sm:col-span-2">{error}</p>
+      {error && <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger sm:col-span-2">{error}</p>}
     </form>
   );
 }

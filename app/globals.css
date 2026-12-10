@@ -1,11 +1,119 @@
-@tailwind base; @tailwind components; @tailwind utilities;
-body { background: #030B17; color: #fff; }
-.blob { border-radius: 62% 38% 55% 45% / 52% 48% 60% 40%; background: linear-gradient(90deg,#3B2B28,#7A5F57 45%,#3B2B28); }
-.field { @apply min-h-11 w-full min-w-0 rounded-xl border border-white/20 bg-[#0B1626] px-4 text-base; }
-.light body { background: #fff; color: #111827; }
-.light .bg-\[\#14161C\], .light .bg-\[\#0B1626\], .light .field { background: #f1f3f6; color: #111827; }
-.light .field, .light nav, .light dialog { border-color: #d1d5db; }
-.light .text-white:is(dialog) { background: #fff; color: #111827; }
-.light .text-white\/70 { color: #4b5563; }
-.light .text-\[\#D8C24A\] { color: #7a6500; }
-.blob { color: #fff; }
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colour tokens are "R G B" triplets so Tailwind can add opacity (bg-ink/10).
+   Dark is the default. The "light" class on <html> switches to the cream theme. */
+:root {
+  color-scheme: dark;
+  --canvas: 18 20 25;
+  --surface: 28 31 38;
+  --raised: 38 42 51;
+  --ink: 242 241 237;
+  --muted: 160 164 174;
+  --line: 255 255 255;
+  --accent: 214 190 150;
+  --ok: 94 214 140;
+  --warn: 245 200 90;
+  --danger: 255 112 112;
+  --info: 120 190 255;
+  --blob-a: 59 43 40;
+  --blob-b: 122 95 87;
+  --blob-ink: 255 255 255;
+  --bar-alpha: 0.55;
+  --glow: radial-gradient(70% 50% at 50% 0%, rgb(48 53 66 / 0.9), transparent 70%);
+  --shadow-lift: 0 24px 48px -24px rgb(0 0 0 / 0.7), 0 2px 0 0 rgb(255 255 255 / 0.04) inset;
+}
+:root.light {
+  color-scheme: light;
+  --canvas: 253 248 234;
+  --surface: 239 230 215;
+  --raised: 255 252 244;
+  --ink: 17 17 17;
+  --muted: 107 98 86;
+  --line: 40 30 10;
+  --accent: 85 104 72;
+  --ok: 31 122 76;
+  --warn: 146 100 8;
+  --danger: 190 38 38;
+  --info: 29 104 170;
+  --blob-a: 201 184 150;
+  --blob-b: 178 156 120;
+  --blob-ink: 17 17 17;
+  --bar-alpha: 0.22;
+  --glow: radial-gradient(60% 40% at 50% 0%, rgb(255 255 255 / 0.7), transparent 70%);
+  --shadow-lift: 0 24px 40px -24px rgb(70 50 20 / 0.35);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-canvas font-sans text-ink antialiased; min-height: 100dvh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+  body:has(dialog[open]) { overflow: hidden; }
+}
+
+@layer components {
+  /* Organic round shape: kept for login and collections */
+  .blob {
+    border-radius: 62% 38% 55% 45% / 52% 48% 60% 40%;
+    background: linear-gradient(135deg, rgb(var(--blob-a)), rgb(var(--blob-b)) 55%, rgb(var(--blob-a)));
+    color: rgb(var(--blob-ink));
+    box-shadow: var(--shadow-lift);
+  }
+
+  .field {
+    @apply min-h-12 w-full min-w-0 rounded-2xl border border-line/15 bg-raised px-4 text-base text-ink placeholder:text-muted;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field:focus { outline: none; border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.25); }
+  textarea.field { min-height: 6rem; padding-top: .75rem; padding-bottom: .75rem; }
+  select.field { appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; }
+
+  .form label { display: grid; gap: .375rem; font-size: .8125rem; color: rgb(var(--muted)); }
+
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-semibold transition active:scale-[0.97] disabled:opacity-60; }
+  .btn-primary { @apply bg-ink text-canvas; padding-right: 1.25rem; }
+  .btn-primary:hover { opacity: .9; }
+  .btn-ghost { @apply border border-line/20 bg-transparent text-ink hover:bg-ink/5; }
+  .btn-quiet { @apply text-danger hover:bg-danger/10; }
+  .btn-go { padding-right: .375rem; }
+
+  .icon-btn { @apply inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition hover:bg-ink/10; }
+
+  .panel { @apply rounded-[2rem] border border-line/10 bg-surface p-5 sm:p-6; }
+
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; background: rgb(var(--ink) / 0.08); color: rgb(var(--muted)); }
+  .badge-ok { background: rgb(var(--ok) / 0.15); color: rgb(var(--ok)); }
+  .badge-warn { background: rgb(var(--warn) / 0.18); color: rgb(var(--warn)); }
+  .badge-danger { background: rgb(var(--danger) / 0.15); color: rgb(var(--danger)); }
+  .badge-info { background: rgb(var(--info) / 0.15); color: rgb(var(--info)); }
+
+  /* Gradient info bar */
+  .bar { --tint: 42 76 143; background: linear-gradient(90deg, rgb(var(--raised)) 35%, rgb(var(--tint) / var(--bar-alpha))); }
+  .bar-green { --tint: 31 168 138; }
+  .bar-rose { --tint: 194 37 92; }
+
+  /* Pop-up: bottom sheet on phones, centred card on larger screens */
+  .sheet {
+    margin: auto; padding: 0; width: min(94vw, 34rem); max-height: 90dvh; overflow: auto; overscroll-behavior: contain;
+    border-radius: 2rem; border: 1px solid rgb(var(--line) / 0.12);
+    background: rgb(var(--surface)); color: rgb(var(--ink)); box-shadow: var(--shadow-lift);
+  }
+  .sheet::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
+  .sheet[open] { animation: sheet-in .22s ease-out; }
+  @media (max-width: 639px) {
+    .sheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 2rem 2rem 0 0; border-bottom: 0; }
+  }
+}
+
+@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  body { background: #fff !important; }
+  body::before { display: none; }
+}

@@ -6,12 +6,14 @@ export function Modal({ trigger, className, title, children }: { trigger: React.
   return (
     <>
       <button type="button" className={className} onClick={() => ref.current?.showModal()}>{trigger}</button>
-      <dialog ref={ref} aria-label={title} className="max-h-[90dvh] w-[min(94vw,32rem)] rounded-3xl border border-white/10 bg-[#0B1626] p-5 text-white backdrop:bg-black/70">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">{title}</h2>
-          <button type="button" aria-label="Close" className="p-2" onClick={() => ref.current?.close()}><X /></button>
+      <dialog ref={ref} aria-label={title} className="sheet" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+        <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="font-display text-3xl leading-tight">{title}</h2>
+            <button type="button" aria-label="Close" className="icon-btn border border-line/15" onClick={() => ref.current?.close()}><X size={20} /></button>
+          </div>
+          <div className="space-y-4">{children}</div>
         </div>
-        <div className="space-y-3">{children}</div>
       </dialog>
     </>
   );
