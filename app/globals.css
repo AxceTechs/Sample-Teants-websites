@@ -1,0 +1,3 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { background: #030B17; color: #fff; }
+.blob { border-radius: 62% 38% 55% 45% / 52% 48% 60% 40%; background: linear-gradient(90deg,#3B2B28,#7A5F57 45%,#3B2B28); }
