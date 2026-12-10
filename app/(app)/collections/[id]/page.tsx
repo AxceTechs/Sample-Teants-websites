@@ -1,3 +1,5 @@
+import { Remove } from "@/components/remove";
+import { deleteCollection } from "@/app/manage";
 import { Modal } from "@/components/modal";
 import { Empty, Hero, primary } from "@/components/ui";
 import { ChevronRight, House, Plus } from "lucide-react";
@@ -46,6 +48,7 @@ export default async function Collection({ params }: { params: Promise<{ id: str
           </li>
         ))}
       </ul>
+      <Remove label="Delete collection" action={deleteCollection.bind(null, id)} />
     </>
   );
 }

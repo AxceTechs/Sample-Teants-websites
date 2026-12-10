@@ -1,6 +1,6 @@
 import { addDays, addMonths, addWeeks, addYears, format, parseISO } from "date-fns";
 export type Unit = "day" | "week" | "month" | "year";
-export type Terms = { start: string; end?: string | null; trackFrom?: string | null; count: number; unit: Unit; amount: number };
+export type Terms = { start: string; end?: string | null; trackFrom?: string | null; count: number; unit: Unit; amount: number; history?: { until: string; amount: number }[] };
 export type Charge = { start: string; end: string; due: number; paid: number };
 const add = { day: addDays, week: addWeeks, month: addMonths, year: addYears };
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
@@ -19,9 +19,10 @@ export function charges(t: Terms, today: string, paidTotal: number): Charge[] {
     }
     if (t.trackFrom && start < t.trackFrom) continue;
     if (start > today) ahead++;
-    const paid = Math.max(0, Math.min(left, t.amount));
+    const due = t.history?.find((h) => start < h.until)?.amount ?? t.amount;
+    const paid = Math.max(0, Math.min(left, due));
     left -= paid;
-    out.push({ start, end: iso(addDays(parseISO(nth(t, k + 1)), -1)), due: t.amount, paid });
+    out.push({ start, end: iso(addDays(parseISO(nth(t, k + 1)), -1)), due, paid });
   }
   return out;
 }

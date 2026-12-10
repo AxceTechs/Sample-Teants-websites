@@ -1,3 +1,4 @@
+import { Dashboard } from "@/components/dashboard";
 import { Modal } from "@/components/modal";
 import { Empty, Hero, card, primary } from "@/components/ui";
 import { FolderOpen, Plus } from "lucide-react";
@@ -17,6 +18,7 @@ export default async function Home() {
           <ActionForm single action={addCollection}><input name="name" required placeholder="Collection name" aria-label="Collection name" className="field" /><Submit>Add collection</Submit></ActionForm>
         </Modal>
       </Hero>
+      <Dashboard />
       {rows.length === 0 && <Empty title="No collections yet">Create one to start adding houses.</Empty>}
       <ul className="grid grid-cols-2 gap-x-5 gap-y-6 px-1 pt-2 md:grid-cols-3 lg:grid-cols-4">
         {rows.map((c, i) => (

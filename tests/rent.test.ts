@@ -12,3 +12,7 @@ test("partial and advance", () => {
   expect(cs.map((c) => c.paid)).toEqual([100, 100, 50]);
   expect(paidUntil(cs)).toBe("2026-03-30");
 });
+test("rent change keeps old periods", () => {
+  const cs = charges({ ...t, amount: 150, history: [{ until: "2026-03-01", amount: 100 }] }, "2026-03-31", 0);
+  expect(cs.map((c) => c.due)).toEqual([100, 100, 150]);
+});

@@ -1,3 +1,5 @@
+import { Remove } from "@/components/remove";
+import { deleteHouse } from "@/app/manage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format, intervalToDuration, parseISO } from "date-fns";
@@ -142,6 +144,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
           </li>
         ))}
       </ul>
+      <Remove label="Delete house" action={deleteHouse.bind(null, id)} />
     </>
   );
 }
