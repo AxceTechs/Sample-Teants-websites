@@ -43,7 +43,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
             <Bar label="Rent" value={`${money(l.terms.amount, l.currency)} every ${l.period_count} ${l.period_unit}(s)`} />
             <Bar tone="rose" label="Paid until" value={l.until ? day(l.until) : "Not yet"} />
           </div>
-          {l.since && <p className="rounded-2xl bg-danger/10 px-4 py-3 font-semibold text-danger">{money(l.owed, l.currency)} owed. {overdue(l.since)}</p>}
+          {l.since && <p className="rounded-2xl bg-danger/10 px-4 py-3 font-bold text-danger">{money(l.owed, l.currency)} owed. {overdue(l.since)}</p>}
           <Modal title="Record payment" className="btn btn-primary btn-go w-full justify-between !pl-6 sm:w-auto sm:gap-6" trigger={<><span>Record payment</span><Go /></>}>
             <ActionForm action={recordPayment.bind(null, l.id)}>
               <label>Amount ({l.currency})<input name="amount" type="number" step="0.01" required defaultValue={(l.list.find((c: Charge) => c.paid < c.due)?.due ?? l.terms.amount) / 100} className="field" /></label>

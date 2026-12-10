@@ -3,64 +3,96 @@
 @tailwind utilities;
 
 /* Colour tokens are "R G B" triplets so Tailwind can add opacity (bg-ink/10).
-   Dark is the default. The "light" class on <html> switches to the cream theme. */
+   Dark (true black) is the default. The "light" class on <html> switches to the pale blue theme.
+   Blue and coral are the same in both themes. */
 :root {
   color-scheme: dark;
-  --canvas: 18 20 25;
-  --surface: 28 31 38;
-  --raised: 38 42 51;
-  --ink: 242 241 237;
-  --muted: 160 164 174;
+  --canvas: 9 10 12;
+  --surface: 20 22 26;
+  --raised: 31 34 40;
+  --tint: 22 28 40;
+  --navy: 14 16 22;
+  --navy-ink: 235 240 248;
+  --ink: 238 240 244;
+  --muted: 150 157 170;
   --line: 255 255 255;
-  --accent: 214 190 150;
+  --accent: 140 175 230;
+  --blue: 59 91 138;
+  --blue-hi: 94 134 196;
+  --blue-lo: 36 62 104;
+  --coral: 255 104 84;
+  --coral-hi: 255 142 120;
+  --coral-lo: 214 70 52;
+  --coral-ink: 26 16 16;
+  --sphere-a: 74 80 94;
+  --sphere-b: 10 11 14;
   --ok: 94 214 140;
   --warn: 245 200 90;
-  --danger: 255 112 112;
+  --danger: 255 96 112;
   --info: 120 190 255;
-  --blob-a: 59 43 40;
-  --blob-b: 122 95 87;
-  --blob-ink: 255 255 255;
-  --bar-alpha: 0.55;
-  --glow: radial-gradient(70% 50% at 50% 0%, rgb(48 53 66 / 0.9), transparent 70%);
-  --shadow-lift: 0 24px 48px -24px rgb(0 0 0 / 0.7), 0 2px 0 0 rgb(255 255 255 / 0.04) inset;
+  --bar-alpha: 0.5;
+  --grain: 0.07;
+  --glow: radial-gradient(60% 40% at 85% 0%, rgb(59 91 138 / 0.28), transparent 70%);
+  --shadow-lift: 0 24px 48px -24px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 :root.light {
   color-scheme: light;
-  --canvas: 253 248 234;
-  --surface: 239 230 215;
-  --raised: 255 252 244;
-  --ink: 17 17 17;
-  --muted: 107 98 86;
-  --line: 40 30 10;
-  --accent: 85 104 72;
-  --ok: 31 122 76;
-  --warn: 146 100 8;
-  --danger: 190 38 38;
-  --info: 29 104 170;
-  --blob-a: 201 184 150;
-  --blob-b: 178 156 120;
-  --blob-ink: 17 17 17;
-  --bar-alpha: 0.22;
-  --glow: radial-gradient(60% 40% at 50% 0%, rgb(255 255 255 / 0.7), transparent 70%);
-  --shadow-lift: 0 24px 40px -24px rgb(70 50 20 / 0.35);
+  --canvas: 231 238 246;
+  --surface: 255 255 255;
+  --raised: 244 247 251;
+  --tint: 216 227 241;
+  --navy: 30 34 44;
+  --ink: 18 24 38;
+  --muted: 92 104 124;
+  --line: 20 30 60;
+  --accent: 59 91 138;
+  --sphere-a: 255 255 255;
+  --sphere-b: 196 210 230;
+  --ok: 22 128 80;
+  --warn: 150 100 0;
+  --danger: 196 32 52;
+  --info: 30 100 170;
+  --bar-alpha: 0.2;
+  --grain: 0.04;
+  --glow: radial-gradient(60% 40% at 85% 0%, rgb(255 255 255 / 0.85), transparent 70%);
+  --shadow-lift: 0 24px 40px -24px rgb(30 50 90 / 0.35);
 }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
   body { @apply bg-canvas font-sans text-ink antialiased; min-height: 100dvh; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); }
+  /* Fine grain, like the dark reference */
+  body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
   :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
   body:has(dialog[open]) { overflow: hidden; }
+  .font-display { font-weight: 800; letter-spacing: -0.02em; }
 }
 
 @layer components {
-  /* Organic round shape: kept for login and collections */
+  /* Round glossy card with grain and an offset ring: login and collections.
+     Blue by default, coral with .blob-coral. .blob-b and .blob-c vary the outline. */
   .blob {
+    --hi: var(--blue-hi); --mid: var(--blue); --lo: var(--blue-lo);
+    position: relative; isolation: isolate; color: #fff;
     border-radius: 62% 38% 55% 45% / 52% 48% 60% 40%;
-    background: linear-gradient(135deg, rgb(var(--blob-a)), rgb(var(--blob-b)) 55%, rgb(var(--blob-a)));
-    color: rgb(var(--blob-ink));
-    box-shadow: var(--shadow-lift);
+    background:
+      radial-gradient(90% 70% at 24% 14%, rgb(255 255 255 / 0.32), transparent 55%),
+      linear-gradient(150deg, rgb(var(--hi)), rgb(var(--mid)) 55%, rgb(var(--lo)));
+    box-shadow: var(--shadow-lift), inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -22px 34px -14px rgb(0 0 0 / 0.35);
   }
+  .blob::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: .3; mix-blend-mode: overlay; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .blob::after { content: ""; position: absolute; inset: -7px; z-index: -1; border-radius: inherit; border: 1.5px solid rgb(var(--mid) / 0.55); pointer-events: none; transition: inset .2s, border-color .2s; }
+  .blob-coral { --hi: var(--coral-hi); --mid: var(--coral); --lo: var(--coral-lo); color: rgb(var(--coral-ink)); }
+  .blob-b { border-radius: 45% 55% 40% 60% / 58% 42% 58% 42%; }
+  .blob-c { border-radius: 55% 45% 62% 38% / 44% 60% 40% 56%; }
+  a.blob:hover::after, button.blob:hover::after { inset: -11px; border-color: rgb(var(--mid) / 0.9); }
+
+  .sphere { border-radius: 9999px; background: radial-gradient(circle at 32% 28%, rgb(var(--s1)), rgb(var(--s2))); box-shadow: 0 10px 20px -10px rgb(0 0 0 / .45); }
+  .sphere-blue { --s1: var(--blue-hi); --s2: var(--blue-lo); color: #fff; }
+  .sphere-white { --s1: var(--sphere-a); --s2: var(--sphere-b); color: rgb(var(--ink)); }
+  .sphere-coral { --s1: var(--coral-hi); --s2: var(--coral-lo); color: rgb(var(--coral-ink)); }
 
   .field {
     @apply min-h-12 w-full min-w-0 rounded-2xl border border-line/15 bg-raised px-4 text-base text-ink placeholder:text-muted;
@@ -72,9 +104,11 @@
 
   .form label { display: grid; gap: .375rem; font-size: .8125rem; color: rgb(var(--muted)); }
 
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-semibold transition active:scale-[0.97] disabled:opacity-60; }
-  .btn-primary { @apply bg-ink text-canvas; padding-right: 1.25rem; }
-  .btn-primary:hover { opacity: .9; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-bold transition active:scale-[0.97] disabled:opacity-60; }
+  .btn-primary { background: rgb(var(--coral)); color: rgb(var(--coral-ink)); }
+  .btn-primary:hover { filter: brightness(1.07); }
+  .btn-blue { background: rgb(var(--blue)); color: #fff; }
+  .btn-blue:hover { filter: brightness(1.12); }
   .btn-ghost { @apply border border-line/20 bg-transparent text-ink hover:bg-ink/5; }
   .btn-quiet { @apply text-danger hover:bg-danger/10; }
   .btn-go { padding-right: .375rem; }
@@ -83,16 +117,16 @@
 
   .panel { @apply rounded-[2rem] border border-line/10 bg-surface p-5 sm:p-6; }
 
-  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; background: rgb(var(--ink) / 0.08); color: rgb(var(--muted)); }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold; background: rgb(var(--ink) / 0.08); color: rgb(var(--muted)); }
   .badge-ok { background: rgb(var(--ok) / 0.15); color: rgb(var(--ok)); }
   .badge-warn { background: rgb(var(--warn) / 0.18); color: rgb(var(--warn)); }
   .badge-danger { background: rgb(var(--danger) / 0.15); color: rgb(var(--danger)); }
   .badge-info { background: rgb(var(--info) / 0.15); color: rgb(var(--info)); }
 
   /* Gradient info bar */
-  .bar { --tint: 42 76 143; background: linear-gradient(90deg, rgb(var(--raised)) 35%, rgb(var(--tint) / var(--bar-alpha))); }
+  .bar { --tint: 59 91 138; background: linear-gradient(90deg, rgb(var(--raised)) 35%, rgb(var(--tint) / var(--bar-alpha))); }
   .bar-green { --tint: 31 168 138; }
-  .bar-rose { --tint: 194 37 92; }
+  .bar-rose { --tint: 255 104 84; }
 
   /* Pop-up: bottom sheet on phones, centred card on larger screens */
   .sheet {
@@ -100,7 +134,7 @@
     border-radius: 2rem; border: 1px solid rgb(var(--line) / 0.12);
     background: rgb(var(--surface)); color: rgb(var(--ink)); box-shadow: var(--shadow-lift);
   }
-  .sheet::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
+  .sheet::backdrop { background: rgb(0 0 0 / 0.65); backdrop-filter: blur(4px); }
   .sheet[open] { animation: sheet-in .22s ease-out; }
   @media (max-width: 639px) {
     .sheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 2rem 2rem 0 0; border-bottom: 0; }
@@ -115,5 +149,5 @@
 
 @media print {
   body { background: #fff !important; }
-  body::before { display: none; }
+  body::before, body::after { display: none; }
 }

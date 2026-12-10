@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
 import { PhotoUpload } from "@/components/photo";
 import { Modal } from "@/components/modal";
-import { Bar, Empty, Go, Header, Stat, ghost, primary, rowCard } from "@/components/ui";
+import { Bar, Empty, Go, Hero, ghost, primary, rowCard } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
 import { ledger } from "@/lib/ledger";
@@ -40,25 +40,51 @@ export default async function House({ params }: { params: Promise<{ id: string }
   const occupied = units.rows.filter((u) => u.tenant_id).length;
   return (
     <>
-      <Header back={`/collections/${house.collection_id}`} title={house.nickname}>
+      <Hero back={`/collections/${house.collection_id}`} title={house.nickname}
+        subtitle={<span className="flex items-start gap-2"><MapPin size={18} className="mt-0.5 shrink-0 text-accent" /><span className="min-w-0 break-words">{house.location}, {house.address}</span></span>}>
         <Modal title="Add unit" className={primary} trigger={<><Plus size={18} />Add unit</>}>
           <ActionForm single action={addUnit.bind(null, id)}><input name="label" required placeholder="Unit or plot name" aria-label="Unit or plot name" className="field" /><Submit>Add unit</Submit></ActionForm>
         </Modal>
-      </Header>
-      <p className="flex items-start gap-2 text-accent"><MapPin size={18} className="mt-0.5 shrink-0" /><span className="min-w-0 break-words">{house.location}, {house.address}</span></p>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">{[1, 2].map((n) => { const v = photos.find((x) => x.slot === n)?.v; return (
-        <div key={n}>
-          <div className="grid h-36 place-items-center overflow-hidden rounded-[2rem] border border-line/10 bg-surface sm:h-60">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v ? `/images/house/${id}/${n}?v=${v}` : `/defaults/house-default-${n}.png`} alt={`House photo ${n}`} className={v ? "h-full w-full object-cover" : `h-16 ${n === 2 ? "brightness-0 invert light:invert-0" : "light:brightness-0"}`} />
-          </div>
-          <PhotoUpload kind="house" id={id} slot={n} has={!!v} />
-        </div>); })}</div>
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="Units" value={units.rows.length} />
-        <Stat label="Occupied" value={occupied} />
-        <Stat label="Overdue" value={late.size} tone="danger" />
+      </Hero>
+      <div className="grid gap-6 px-2 py-2 sm:grid-cols-3">
+        {[
+          { sphere: "sphere-blue", value: units.rows.length, title: "Units", text: "Apartments or plots in this house." },
+          { sphere: "sphere-white", value: occupied, title: "Occupied", text: `${units.rows.length - occupied} empty and ready for a tenant.` },
+          { sphere: "sphere-coral", value: late.size, title: "Overdue", text: late.size ? "Units with rent past due." : "Every tenant is paid up." },
+        ].map((f) => (
+          <div key={f.title} className="flex items-start gap-4">
+            <span className={`sphere ${f.sphere} grid h-14 w-14 shrink-0 place-items-center font-display text-xl`}>{f.value}</span>
+            <div className="min-w-0"><p className="font-display text-xl">{f.title}</p><p className="text-sm text-muted">{f.text}</p></div>
+          </div>))}
       </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="space-y-4 rounded-[2rem] border border-line/10 bg-tint p-5 sm:p-6 lg:col-span-2">
+          <div><h2 className="font-display text-2xl">Photos</h2><p className="text-sm text-muted">Show the house to anyone who opens this page.</p></div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">{[1, 2].map((n) => { const v = photos.find((x) => x.slot === n)?.v; return (
+            <div key={n}>
+              <div className="grid h-36 place-items-center overflow-hidden rounded-3xl bg-surface sm:h-56">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={v ? `/images/house/${id}/${n}?v=${v}` : `/defaults/house-default-${n}.png`} alt={`House photo ${n}`} className={v ? "h-full w-full object-cover" : `h-16 ${n === 2 ? "brightness-0 invert light:invert-0" : "light:brightness-0"}`} />
+              </div>
+              <PhotoUpload kind="house" id={id} slot={n} has={!!v} />
+            </div>); })}</div>
+        </section>
+        <aside className="space-y-4 rounded-[2rem] bg-blue p-6 text-white lg:row-span-2">
+          <h2 className="font-display text-2xl">About this house</h2>
+          <dl className="space-y-3 text-sm">
+            <div><dt className="text-white/70">Location</dt><dd className="break-words font-bold">{house.location}</dd></div>
+            <div><dt className="text-white/70">Address</dt><dd className="break-words font-bold">{house.address}</dd></div>
+            <div><dt className="text-white/70">Type</dt><dd className="font-bold capitalize">{house.type}</dd></div>
+          </dl>
+          <Link href={`/collections/${house.collection_id}`} className="btn w-full bg-white/20 text-white hover:bg-white/30">All houses in this collection</Link>
+        </aside>
+        <section className="space-y-3 rounded-[2rem] bg-navy p-6 text-navy-ink lg:col-span-2">
+          <h2 className="font-display text-2xl">Rent status</h2>
+          <p className="text-navy-ink/80">{occupied === 0 ? "No tenants yet. Open an empty unit to add one." : late.size ? `${late.size} of ${occupied} occupied ${occupied === 1 ? "unit is" : "units are"} overdue.` : "All occupied units are up to date."}</p>
+          <Link href="/arrears" className="btn btn-blue">See overdue rent</Link>
+        </section>
+      </div>
+      <div className="pt-4 text-center"><h2 className="font-display text-3xl">Units</h2><p className="text-muted">Tap a unit to see the tenant and rent.</p></div>
       {units.rows.length === 0 && <Empty title="No units yet">Tap Add unit to create the first one.</Empty>}
       <ul className="grid gap-3 md:grid-cols-2">
         {units.rows.map((u) => (
@@ -67,7 +93,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
               trigger={<>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 shrink-0 rounded-full bg-raised object-cover" />
-                <span className="min-w-0 flex-1 break-words font-semibold">{u.label}<span className="block text-sm font-normal text-muted">{u.full_name ?? "No tenant"}</span></span>
+                <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{u.full_name ?? "No tenant"}</span></span>
                 {late.has(u.id) ? <span className="badge badge-danger">Not paid</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>

@@ -7,14 +7,17 @@ const items = [
   { href: "/tenants", label: "Tenants", Icon: Users, match: [] },
   { href: "/arrears", label: "Overdue", Icon: AlertCircle, match: [] },
 ];
-export function NavLinks() {
+/** "top" = links in the header bar. "tab" = icon tabs in the phone bottom bar. */
+export function NavLinks({ variant }: { variant: "top" | "tab" }) {
   const path = usePathname();
   return items.map(({ href, label, Icon, match }) => {
     const on = href === "/" ? path === "/" || match.some((m) => path.startsWith(m)) : path.startsWith(href);
+    const style = variant === "top"
+      ? `flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm font-bold transition ${on ? "border-blue text-accent" : "border-transparent text-muted hover:text-ink"}`
+      : `flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${on ? "bg-blue text-white" : "text-muted"}`;
     return (
-      <Link key={href} href={href} aria-current={on ? "page" : undefined}
-        className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium transition sm:flex-row sm:gap-2 sm:px-4 sm:text-sm ${on ? "bg-ink text-canvas" : "text-muted hover:text-ink"}`}>
-        <Icon size={20} />{label}
+      <Link key={href} href={href} aria-current={on ? "page" : undefined} className={style}>
+        <Icon size={variant === "top" ? 18 : 20} />{label}
       </Link>
     );
   });

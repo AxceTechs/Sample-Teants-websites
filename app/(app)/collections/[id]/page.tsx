@@ -1,5 +1,5 @@
 import { Modal } from "@/components/modal";
-import { Empty, Header, primary } from "@/components/ui";
+import { Empty, Hero, primary } from "@/components/ui";
 import { ChevronRight, House, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +16,7 @@ export default async function Collection({ params }: { params: Promise<{ id: str
   if (!c.rows[0]) notFound();
   return (
     <>
-      <Header back="/" title={c.rows[0].name} subtitle="Choose which house to view details.">
+      <Hero back="/" title={c.rows[0].name} subtitle="Choose which house to view details.">
         <Modal title="Add a house" className={primary} trigger={<><Plus size={18} />Add house</>}>
           <ActionForm action={addHouse}>
             <input type="hidden" name="collection" value={id} />
@@ -31,14 +31,14 @@ export default async function Collection({ params }: { params: Promise<{ id: str
             <Submit>Add house</Submit>
           </ActionForm>
         </Modal>
-      </Header>
+      </Hero>
       {houses.rows.length === 0 && <Empty title="No houses yet">Tap Add house to start.</Empty>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {houses.rows.map((h) => (
           <li key={h.id}>
             <Link href={`/houses/${h.id}`} className="group flex h-full min-h-40 flex-col justify-between gap-6 rounded-[2rem] border border-line/10 bg-surface p-5 transition hover:border-line/30">
               <span className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-full bg-raised"><House size={20} /></span><ChevronRight size={20} className="text-muted transition group-hover:translate-x-1 motion-reduce:transform-none" /></span>
-              <span className="min-w-0"><b className="block break-words font-display text-3xl font-normal leading-tight">{h.nickname}</b><span className="text-sm text-muted">{h.location}</span></span>
+              <span className="min-w-0"><b className="block break-words font-display text-3xl leading-tight">{h.nickname}</b><span className="text-sm text-muted">{h.location}</span></span>
             </Link>
           </li>
         ))}

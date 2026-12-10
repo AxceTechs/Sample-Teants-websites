@@ -1,14 +1,14 @@
 import "./globals.css";
 import type { Viewport } from "next";
-import { Instrument_Serif, Manrope } from "next/font/google";
-const display = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
-const body = Manrope({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const body = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 export const metadata = { title: "AJC Assets" };
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#FDF8EA" }, { media: "(prefers-color-scheme: dark)", color: "#121419" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#E7EEF6" }, { media: "(prefers-color-scheme: dark)", color: "#090A0C" }],
 };
 const themeScript = "try{var t=localStorage.theme;if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.classList.add('light')}catch{}";
 export default function Root({ children }: { children: React.ReactNode }) {

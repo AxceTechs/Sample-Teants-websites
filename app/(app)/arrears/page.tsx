@@ -18,7 +18,7 @@ export default async function Arrears() {
           <Link href={`/tenants/${l.tenant_id}`} className="block h-full space-y-2 rounded-[2rem] border border-danger/40 bg-surface p-5 transition hover:border-danger">
             <span className="block break-words font-display text-2xl leading-tight">{l.full_name}</span>
             <span className="block text-sm text-muted">{l.nickname}, {l.label}</span>
-            <span className="block text-lg font-semibold text-danger">{money(l.owed, l.currency)}</span>
+            <span className="block text-lg font-bold text-danger">{money(l.owed, l.currency)}</span>
             <span className="block text-sm text-danger">{overdue(l.since!)}</span>
             {l.phone && <span className="flex items-center gap-2 text-sm text-muted"><Phone size={14} />{l.phone}</span>}
           </Link>
