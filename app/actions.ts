@@ -47,12 +47,46 @@ export async function addUnit(houseId: string, _: string, form: FormData) {
   const label = text.safeParse(form.get("label"));
   if (!label.success) return "Enter a name";
   try {
-    await pool.query("INSERT INTO units (house_id, label, created_by) VALUES ($1,$2,$3)", [houseId, label.data, user]);
+    await pool.query("INSERT INTO units (house_id, label, created_by, unit_type) VALUES ($1,$2,$3,$4)", [houseId, label.data, user, String(form.get("unitType") ?? "").trim().slice(0, 60) || null]);
   } catch (e) {
     if (duplicate(e)) return "That unit already exists";
     throw e;
   }
   revalidatePath(`/houses/${houseId}`);
+  return "";
+}
+export async function editUnit(houseId: string, unitId: string, _: string, form: FormData) {
+  await requireSession();
+  const p = z.object({ label: text, unitType: z.string().trim().max(60) }).safeParse(Object.fromEntries(form));
+  if (!p.success) return "Enter a name";
+  try {
+    await pool.query("UPDATE units SET label=$3, unit_type=$4 WHERE id=$1 AND house_id=$2", [unitId, houseId, p.data.label, p.data.unitType || null]);
+  } catch (e) {
+    if (duplicate(e)) return "Another apartment already has that name";
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  return "";
+}
+export async function editHouse(id: string, _: string, form: FormData) {
+  await requireSession();
+  const p = z.object({ nickname: text, location: text, address: text }).safeParse(Object.fromEntries(form));
+  if (!p.success) return "All fields are required";
+  await pool.query("UPDATE houses SET nickname=$2, location=$3, address=$4 WHERE id=$1", [id, p.data.nickname, p.data.location, p.data.address]);
+  revalidatePath("/", "layout");
+  return "";
+}
+export async function editCollection(id: string, _: string, form: FormData) {
+  await requireSession();
+  const name = text.safeParse(form.get("name"));
+  if (!name.success) return "Enter a name";
+  try {
+    await pool.query("UPDATE collections SET name=$2 WHERE id=$1", [id, name.data]);
+  } catch (e) {
+    if (duplicate(e)) return "That name is already used";
+    throw e;
+  }
+  revalidatePath("/", "layout");
   return "";
 }
 export async function deleteUnit(houseId: string, unitId: string) {

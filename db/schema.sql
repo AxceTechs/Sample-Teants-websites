@@ -148,3 +148,4 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 CREATE INDEX IF NOT EXISTS payments_lease_idx ON payments(lease_id, created_at);
 ALTER TABLE leases ADD COLUMN IF NOT EXISTS track_from date;
+ALTER TABLE units ADD COLUMN IF NOT EXISTS unit_type text;

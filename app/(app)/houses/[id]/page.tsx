@@ -8,7 +8,7 @@ import { PhotoUpload } from "@/components/photo";
 import { BlurImage } from "@/components/blur-image";
 import { Modal } from "@/components/modal";
 import { Bar, Empty, Go, Hero, ghost, primary, rowCard } from "@/components/ui";
-import { addUnit, assignTenant, deleteUnit } from "@/app/actions";
+import { addUnit, assignTenant, deleteUnit, editHouse, editUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
 import { ledger } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
@@ -23,7 +23,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [h, units, tenants] = await Promise.all([
     pool.query("SELECT nickname, location, address, type, collection_id FROM houses WHERE id=$1", [id]),
-    pool.query(`SELECT u.id, u.label, l.start_date, l.rent_amount, l.period_count, l.period_unit, l.currency, t.id AS tenant_id, t.full_name, t.phone,
+    pool.query(`SELECT u.id, u.label, u.unit_type, l.start_date, l.rent_amount, l.period_count, l.period_unit, l.currency, t.id AS tenant_id, t.full_name, t.phone,
       (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=t.id) AS photo
       FROM units u LEFT JOIN leases l ON l.unit_id=u.id AND l.end_date IS NULL
       LEFT JOIN lease_tenants lt ON lt.lease_id=l.id AND lt.is_primary AND lt.left_on IS NULL
@@ -44,9 +44,13 @@ export default async function House({ params }: { params: Promise<{ id: string }
       <Hero back={`/collections/${house.collection_id}`} title={house.nickname}
         subtitle={<span className="flex items-start gap-2"><MapPin size={18} className="mt-0.5 shrink-0 text-accent" /><span className="min-w-0 break-words">{house.location}, {house.address}</span></span>}>
         <Modal title="Add unit" className={primary} trigger={<><Plus size={18} />Add unit</>}>
-          <ActionForm single action={addUnit.bind(null, id)}><input name="label" required placeholder="Unit or plot name" aria-label="Unit or plot name" className="field" /><Submit>Add unit</Submit></ActionForm>
+          <ActionForm single action={addUnit.bind(null, id)}><input name="label" required defaultValue={""} placeholder="Apartment name" aria-label="Apartment name" className="field" /><input name="unitType" list="unit-types" maxLength={60} defaultValue={""} placeholder="Apartment type" aria-label="Apartment type" className="field" /><Submit>Add unit</Submit></ActionForm>
+        </Modal>
+        <Modal title="Edit house" className={ghost} trigger="Edit house">
+          <ActionForm single action={editHouse.bind(null, id)}>{(["nickname", "location", "address"] as const).map((k) => <input key={k} name={k} required defaultValue={house[k]} aria-label={k} className="field capitalize" />)}<Submit>Save house</Submit></ActionForm>
         </Modal>
       </Hero>
+      <datalist id="unit-types">{["Studio", "1 bedroom", "2 bedrooms", "3 bedrooms", "Shop", "Office", "Plot"].map((x) => <option key={x} value={x} />)}</datalist>
       <div className="grid gap-6 px-2 py-2 sm:grid-cols-3">
         {[
           { sphere: "sphere-blue", value: units.rows.length, title: "Units", text: "Apartments or plots in this house." },
@@ -95,10 +99,13 @@ export default async function House({ params }: { params: Promise<{ id: string }
               trigger={<>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 shrink-0 rounded-full bg-raised object-cover" />
-                <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{u.full_name ?? "No tenant"}</span></span>
+                <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{[u.unit_type, u.full_name ?? "No tenant"].filter(Boolean).join(" · ")}</span></span>
                 {late.has(u.id) ? <span className="badge badge-danger">Not paid</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
+              <Modal title="Edit apartment" className={ghost} trigger="Edit apartment name and type">
+                <ActionForm single action={editUnit.bind(null, id, u.id)}><input name="label" required defaultValue={u.label} placeholder="Apartment name" aria-label="Apartment name" className="field" /><input name="unitType" list="unit-types" maxLength={60} defaultValue={u.unit_type ?? ""} placeholder="Apartment type" aria-label="Apartment type" className="field" /><Submit>Save apartment</Submit></ActionForm>
+              </Modal>
               {u.tenant_id ? <>
                 <BlurImage src={src(u)} alt={u.full_name} className="h-64 w-full rounded-3xl" />
                 <h3 className="font-display text-2xl">Tenant in {u.label}</h3>

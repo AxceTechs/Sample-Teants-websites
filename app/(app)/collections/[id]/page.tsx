@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
-import { addHouse } from "@/app/actions";
+import { addHouse, editCollection } from "@/app/actions";
 import { pool } from "@/lib/db/client";
 export default async function Collection({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,6 +30,9 @@ export default async function Collection({ params }: { params: Promise<{ id: str
             <input name="units" type="number" min={0} max={200} required placeholder="Number of apartments or plots" aria-label="Number of apartments or plots" className="field sm:col-span-2" />
             <Submit>Add house</Submit>
           </ActionForm>
+        </Modal>
+        <Modal title="Rename collection" className="btn btn-ghost" trigger="Rename">
+          <ActionForm single action={editCollection.bind(null, id)}><input name="name" required defaultValue={c.rows[0].name} aria-label="Collection name" className="field" /><Submit>Save name</Submit></ActionForm>
         </Modal>
       </Hero>
       {houses.rows.length === 0 && <Empty title="No houses yet">Tap Add house to start.</Empty>}
