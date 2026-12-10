@@ -1,3 +1,4 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 body { background: #030B17; color: #fff; }
 .blob { border-radius: 62% 38% 55% 45% / 52% 48% 60% 40%; background: linear-gradient(90deg,#3B2B28,#7A5F57 45%,#3B2B28); }
+.field { @apply min-h-11 w-full min-w-0 rounded-xl border border-white/20 bg-[#0B1626] px-4 text-base; }

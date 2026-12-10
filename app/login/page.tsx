@@ -11,7 +11,7 @@ export default function Login() {
       <form action={action} className="blob w-full space-y-3 px-12 py-16">
         <input name="username" aria-label="Username" placeholder="Username" required className={field} />
         <input name="password" type="password" aria-label="Password" placeholder="Password" required className={field} />
-        <button disabled={pending} className="w-full rounded-full bg-white py-2 font-bold text-black">Log in</button>
+        <button disabled={pending} className="w-full rounded-full bg-white py-2 font-bold text-black">{pending ? <span className="mx-auto block h-6 w-6 animate-spin rounded-full border-2 border-black border-t-transparent" aria-label="Logging in" /> : "Log in"}</button>
         <p role="alert" className="text-center text-red-300">{error}</p>
       </form>
     </main>
