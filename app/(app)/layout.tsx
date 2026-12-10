@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AlertCircle, LayoutGrid, LogOut, Users } from "lucide-react";
+import { Theme } from "@/components/theme";
 import { requireSession } from "@/lib/auth";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requireSession();
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/" className={item}><LayoutGrid size={20} />Collections</Link>
         <Link href="/tenants" className={item}><Users size={20} />Tenants</Link>
         <Link href="/arrears" className={item}><AlertCircle size={20} />Overdue</Link>
+        <Theme className={item} />
         <form action={logout}><button className={item}><LogOut size={20} />Log out</button></form>
       </nav>
       <main className="space-y-6 pt-4">{children}</main>

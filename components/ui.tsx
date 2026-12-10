@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 export const card = "blob flex min-h-36 flex-col items-center justify-center gap-1 break-words p-4 text-center font-bold transition hover:scale-[1.03]";
-export const primary = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#1FA88A] px-5 font-bold";
+export const primary = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#1FA88A] px-5 font-bold text-white";
 export function Header({ back, title, children }: { back?: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -13,6 +13,6 @@ export function Header({ back, title, children }: { back?: string; title: string
     </div>
   );
 }
-export function Bar({ label, value }: { label: string; value: string }) {
-  return <p className="flex justify-between gap-3 rounded-full bg-gradient-to-r from-[#2B2B2B] to-[#2A4C8F] px-4 py-2"><i className="font-bold">{label}</i><span className="text-right">{value}</span></p>;
+export function Bar({ label, value, color = "to-[#2A4C8F]" }: { label: string; value: string; color?: string }) {
+  return <p className={`flex justify-between gap-3 rounded-full bg-gradient-to-r from-[#2B2B2B] via-[#2B2B2B] px-4 py-2 text-sm text-white ${color}`}><i className="font-bold">{label}</i><span className="text-right">{value}</span></p>;
 }

@@ -2,3 +2,10 @@
 body { background: #030B17; color: #fff; }
 .blob { border-radius: 62% 38% 55% 45% / 52% 48% 60% 40%; background: linear-gradient(90deg,#3B2B28,#7A5F57 45%,#3B2B28); }
 .field { @apply min-h-11 w-full min-w-0 rounded-xl border border-white/20 bg-[#0B1626] px-4 text-base; }
+.light body { background: #fff; color: #111827; }
+.light .bg-\[\#14161C\], .light .bg-\[\#0B1626\], .light .field { background: #f1f3f6; color: #111827; }
+.light .field, .light nav, .light dialog { border-color: #d1d5db; }
+.light .text-white:is(dialog) { background: #fff; color: #111827; }
+.light .text-white\/70 { color: #4b5563; }
+.light .text-\[\#D8C24A\] { color: #7a6500; }
+.blob { color: #fff; }

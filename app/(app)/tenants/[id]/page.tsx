@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
+import { PhotoUpload } from "@/components/photo";
+import { editTenant } from "@/app/photos";
 import { Modal } from "@/components/modal";
 import { Bar, Header, primary } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
@@ -15,13 +17,19 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [t, leases, payments] = await Promise.all([
-    pool.query("SELECT full_name, phone FROM tenants WHERE id=$1", [id]),
+    pool.query("SELECT full_name, phone, (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=tenants.id) AS photo FROM tenants WHERE id=$1", [id]),
     ledger(pool, "WHERE lt.tenant_id=$1 ORDER BY l.start_date DESC", [id]),
     pool.query("SELECT id, lease_id, amount, currency, paid_on, receipt_no, voided_at FROM payments WHERE lease_id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY created_at DESC", [id])]);
   if (!t.rows[0]) notFound();
   return (
     <>
       <Header back="/tenants" title={t.rows[0].full_name} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={t.rows[0].photo ? `/images/tenant/${id}/1?v=${t.rows[0].photo}` : "/defaults/tenant-default.jpg"} alt={t.rows[0].full_name} className="mx-auto h-40 w-40 rounded-full object-cover" />
+      <PhotoUpload kind="tenant" id={id} has={!!t.rows[0].photo} />
+      <Modal title="Edit tenant" className="rounded-lg bg-gray-200 px-4 py-2 text-black" trigger="Edit">
+        <ActionForm action={editTenant.bind(null, id)}><input name="name" required defaultValue={t.rows[0].full_name} aria-label="Name" className="field" /><input name="phone" defaultValue={t.rows[0].phone ?? ""} placeholder="Phone" aria-label="Phone" className="field" /><Submit>Save changes</Submit></ActionForm>
+      </Modal>
       <Bar label="Phone" value={t.rows[0].phone ?? "Not given"} />
       {leases.map((l) => (
         <section key={l.id} className="space-y-2 rounded-2xl bg-[#14161C] p-4">
