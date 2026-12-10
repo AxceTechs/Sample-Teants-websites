@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
 import { PhotoUpload } from "@/components/photo";
 import { editTenant } from "@/app/photos";
+import { BlurImage } from "@/components/blur-image";
 import { Modal } from "@/components/modal";
 import { Bar, Go, Header, ghost } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
@@ -26,8 +27,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
     <>
       <Header back="/tenants" title={t.rows[0].full_name} />
       <section className="panel flex flex-col items-center gap-3 text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={t.rows[0].photo ? `/images/tenant/${id}/1?v=${t.rows[0].photo}` : "/defaults/tenant-default.jpg"} alt={t.rows[0].full_name} className="h-36 w-36 rounded-full border-4 border-raised object-cover sm:h-44 sm:w-44" />
+        <BlurImage src={t.rows[0].photo ? `/images/tenant/${id}/1?v=${t.rows[0].photo}` : "/defaults/tenant-default.jpg"} alt={t.rows[0].full_name} className="h-60 w-52 rounded-3xl border-4 border-raised sm:h-72 sm:w-60" />
         <PhotoUpload kind="tenant" id={id} has={!!t.rows[0].photo} />
         <div className="w-full max-w-md space-y-2 pt-2">
           <Bar label="Phone" value={t.rows[0].phone ?? "Not given"} />

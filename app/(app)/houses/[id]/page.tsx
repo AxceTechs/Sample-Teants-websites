@@ -5,6 +5,7 @@ import { ChevronRight, MapPin, Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
 import { PhotoUpload } from "@/components/photo";
+import { BlurImage } from "@/components/blur-image";
 import { Modal } from "@/components/modal";
 import { Bar, Empty, Go, Hero, ghost, primary, rowCard } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit } from "@/app/actions";
@@ -62,10 +63,11 @@ export default async function House({ params }: { params: Promise<{ id: string }
           <div><h2 className="font-display text-2xl">Photos</h2><p className="text-sm text-muted">Show the house to anyone who opens this page.</p></div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4">{[1, 2].map((n) => { const v = photos.find((x) => x.slot === n)?.v; return (
             <div key={n}>
-              <div className="grid h-36 place-items-center overflow-hidden rounded-3xl bg-surface sm:h-56">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={v ? `/images/house/${id}/${n}?v=${v}` : `/defaults/house-default-${n}.png`} alt={`House photo ${n}`} className={v ? "h-full w-full object-cover" : `h-16 ${n === 2 ? "brightness-0 invert light:invert-0" : "light:brightness-0"}`} />
-              </div>
+              {v ? <BlurImage src={`/images/house/${id}/${n}?v=${v}`} alt={`House photo ${n}`} className="h-36 rounded-3xl bg-surface sm:h-56" /> : (
+                <div className="grid h-36 place-items-center overflow-hidden rounded-3xl bg-surface sm:h-56">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/defaults/house-default-${n}.png`} alt={`House photo ${n}`} className={`h-16 ${n === 2 ? "brightness-0 invert light:invert-0" : "light:brightness-0"}`} />
+                </div>)}
               <PhotoUpload kind="house" id={id} slot={n} has={!!v} />
             </div>); })}</div>
         </section>
@@ -98,8 +100,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
               {u.tenant_id ? <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src(u)} alt={u.full_name} loading="lazy" className="h-64 w-full rounded-3xl object-cover object-top" />
+                <BlurImage src={src(u)} alt={u.full_name} className="h-64 w-full rounded-3xl" />
                 <h3 className="font-display text-2xl">Tenant in {u.label}</h3>
                 <div className="space-y-2">
                   <Bar label="Name" value={u.full_name} />

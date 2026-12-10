@@ -15,20 +15,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const date = new Date().toLocaleDateString("en-GB", { timeZone: "Africa/Douala", weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return (
     <>
-      <div className="hidden bg-navy text-navy-ink sm:block print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1 text-xs">
-          <span>{date}</span>
-          <Theme className="inline-grid h-9 w-9 place-items-center rounded-full transition hover:bg-white/10" />
-        </div>
-      </div>
       <header className="sticky top-0 z-20 border-b border-line/10 bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
-          <Link href="/" className="flex items-center gap-2.5 font-display text-xl">
-            <span className="sphere sphere-blue h-8 w-8" aria-hidden />AJC Assets
-          </Link>
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="hidden whitespace-nowrap text-[11px] text-muted lg:block">{date}</span>
+            <Link href="/" className="flex items-center gap-2.5 whitespace-nowrap font-display text-xl">
+              <span className="sphere sphere-blue h-8 w-8" aria-hidden />AJC Assets
+            </Link>
+          </div>
           <nav aria-label="Main" className="hidden items-center sm:flex"><NavLinks variant="top" /></nav>
           <div className="flex items-center gap-1">
-            <Theme className="icon-btn sm:hidden" />
+            <Theme className="icon-btn" />
             <form action={logout}><button aria-label="Log out" className="btn btn-blue !min-h-10 !px-4 text-sm"><LogOut size={18} /><span className="hidden sm:inline">Log out</span></button></form>
           </div>
         </div>
