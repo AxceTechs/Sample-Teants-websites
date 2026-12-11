@@ -10,7 +10,7 @@ export default async function Arrears() {
   return (
     <>
       <Header title="Overdue rent" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "lease is" : "leases are"} behind on rent.` : undefined}>
-        <a href="/export" className={ghost}><Download size={18} />Export payments</a>
+        <div className="flex flex-wrap gap-2">{["arrears", "payments", "tenants", "apartments"].map((t) => <a key={t} href={`/export?type=${t}`} className={ghost}><Download size={18} />{t} CSV</a>)}</div>
       </Header>
       {rows.length === 0 && <Empty title="Nothing is overdue">Every active lease is paid up.</Empty>}
       <ul className="grid gap-3 md:grid-cols-2">{rows.map((l) => (

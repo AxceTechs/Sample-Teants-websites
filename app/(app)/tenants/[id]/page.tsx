@@ -1,3 +1,4 @@
+import { CoTenants } from "@/components/co-tenants";
 import { Remove } from "@/components/remove";
 import { changeRent, deleteTenant } from "@/app/manage";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [t, leases, payments] = await Promise.all([
     pool.query("SELECT full_name, phone, (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=tenants.id) AS photo FROM tenants WHERE id=$1", [id]),
-    ledger(pool, "WHERE lt.tenant_id=$1 ORDER BY l.start_date DESC", [id]),
+    ledger(pool, "WHERE l.id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY l.start_date DESC", [id]),
     pool.query("SELECT id, lease_id, amount, currency, paid_on, receipt_no, voided_at FROM payments WHERE lease_id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY created_at DESC", [id])]);
   if (!t.rows[0]) notFound();
   return (
@@ -50,10 +51,12 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
             <p className="text-sm text-muted">Applies to periods starting after today, including ones paid ahead.</p>
             <ActionForm single action={changeRent.bind(null, l.id)}><input name="amount" type="number" step="0.01" required defaultValue={l.terms.amount / 100} aria-label="New rent" className="field" /><Submit>Save rent</Submit></ActionForm>
           </Modal>}
+          <CoTenants leaseId={l.id} ended={!!l.end_date} />
           <Modal title="Record payment" className="btn btn-primary btn-go w-full justify-between !pl-6 sm:w-auto sm:gap-6" trigger={<><span>Record payment</span><Go /></>}>
             <ActionForm action={recordPayment.bind(null, l.id)}>
               <label>Amount ({l.currency})<input name="amount" type="number" step="0.01" required defaultValue={(l.list.find((c: Charge) => c.paid < c.due)?.due ?? l.terms.amount) / 100} className="field" /></label>
               <label>Paid on<input name="paidOn" type="date" required max={today()} defaultValue={today()} className="field" /></label>
+              <input type="hidden" name="paidBy" value={id} />
               <select name="method" aria-label="Method" className="field"><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="mobile_money">Mobile money</option><option value="other">Other</option></select>
               <input name="reference" placeholder="Reference" aria-label="Reference" className="field" />
               <textarea name="note" placeholder="Reason or note" aria-label="Reason or note" className="field py-2 sm:col-span-2" />

@@ -34,7 +34,8 @@ export async function deleteTenant(id: string) {
   uuid.parse(id);
   const blocked = await pool.query("SELECT 1 FROM lease_tenants t JOIN leases l ON l.id=t.lease_id WHERE t.tenant_id=$1 AND (l.end_date IS NULL OR EXISTS (SELECT 1 FROM payments p WHERE p.lease_id=l.id))", [id]);
   if (blocked.rowCount) return "End the lease first. Tenants with payments are kept for your records";
-  await pool.query("DELETE FROM leases WHERE id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1)", [id]);
+  await pool.query("DELETE FROM leases l WHERE id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) AND NOT EXISTS (SELECT 1 FROM lease_tenants WHERE lease_id=l.id AND tenant_id<>$1)", [id]);
+  await pool.query("DELETE FROM lease_tenants WHERE tenant_id=$1", [id]);
   await pool.query("DELETE FROM tenants WHERE id=$1", [id]);
   revalidatePath("/", "layout");
   redirect("/tenants");

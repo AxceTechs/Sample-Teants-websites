@@ -105,6 +105,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                 {late.has(u.id) ? <span className="badge badge-danger">Not paid</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
+              <Link href={`/units/${u.id}`} className="btn btn-blue">Open safe (documents)</Link>
               <Modal title="Edit apartment" className={ghost} trigger="Edit apartment name and type">
                 <ActionForm single action={editUnit.bind(null, id, u.id)}><input name="label" required defaultValue={u.label} placeholder="Apartment name" aria-label="Apartment name" className="field" /><input name="unitType" list="unit-types" maxLength={60} defaultValue={u.unit_type ?? ""} placeholder="Apartment type" aria-label="Apartment type" className="field" /><Submit>Save apartment</Submit></ActionForm>
               </Modal>
@@ -138,7 +139,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                   <label>Track rent from (optional)<input name="track" type="date" className="field" /></label>
                   <Submit>Add tenant</Submit>
                 </ActionForm>
-                <form action={deleteUnit.bind(null, id, u.id)} className="flex justify-center"><Submit quiet ask={`Delete ${u.label}?`}><Trash2 size={16} />Delete unit</Submit></form>
+                <form action={deleteUnit.bind(null, id, u.id)} className="flex justify-center"><Submit quiet ask={`Delete ${u.label}? Files in its safe may be lost.`}><Trash2 size={16} />Delete unit</Submit></form>
               </>}
             </Modal>
           </li>

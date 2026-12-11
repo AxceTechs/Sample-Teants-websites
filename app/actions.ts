@@ -117,6 +117,7 @@ export async function assignTenant(unitId: string, _: string, form: FormData) {
 }
 export async function endLease(leaseId: string) {
   await requireSession();
+  await pool.query("DELETE FROM leases l WHERE id=$1 AND start_date > (now() AT TIME ZONE 'Africa/Douala')::date AND NOT EXISTS (SELECT 1 FROM payments WHERE lease_id=l.id)", [leaseId]);
   await pool.query("WITH l AS (UPDATE leases SET end_date=GREATEST(start_date, (now() AT TIME ZONE 'Africa/Douala')::date) WHERE id=$1 AND end_date IS NULL RETURNING id, end_date) UPDATE lease_tenants t SET left_on=l.end_date FROM l WHERE t.lease_id=l.id", [leaseId]);
   revalidatePath("/", "layout");
 }
@@ -134,16 +135,17 @@ export async function recordPayment(leaseId: string, _: string, form: FormData) 
     await db.query("SELECT 1 FROM leases WHERE id=$1 FOR UPDATE", [leaseId]);
     const [l] = await ledger(db, "WHERE l.id=$1", [leaseId]);
     if (l.currency === "XAF" && !Number.isInteger(d.amount)) return "XAF has no decimals";
+    const payer = (await db.query("SELECT t.id, t.full_name FROM lease_tenants x JOIN tenants t ON t.id=x.tenant_id WHERE x.lease_id=$1 AND t.id::text=$2", [leaseId, String(form.get("paidBy"))])).rows[0] ?? { id: l.tenant_id, full_name: l.full_name };
     const total = toMinor(l.paid) + toMinor(String(d.amount));
     const after = charges(l.terms, today(), total);
     const credit = total - after.reduce((s, c) => s + c.paid, 0);
     if (credit > 0 && !l.end_date) return "Amount is too far in advance";
     const lines = after.map((c) => ({ start: c.start, end: c.end, balance: c.due - c.paid, applied: c.paid - (l.list.find((b: { start: string }) => b.start === c.start)?.paid ?? 0) })).filter((x) => x.applied > 0);
-    const snapshot = { org: [process.env.ORG_NAME ?? "AJC Assets", process.env.ORG_ADDRESS, process.env.ORG_PHONE].filter(Boolean), tenant: l.full_name,
+    const snapshot = { org: [process.env.ORG_NAME ?? "AJC Assets", process.env.ORG_ADDRESS, process.env.ORG_PHONE].filter(Boolean), tenant: payer.full_name,
       place: `${l.nickname}, ${l.label}, ${l.address}`, lines, owed: arrears(after, today()), credit, until: paidUntil(after) };
     id = (await db.query(`INSERT INTO payments (lease_id, paid_by_tenant_id, amount, currency, paid_on, method, reference, note, snapshot, created_by)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-      [leaseId, l.tenant_id, d.amount, l.currency, d.paidOn, d.method, d.reference || null, d.note || null, JSON.stringify(snapshot), user])).rows[0].id;
+      [leaseId, payer.id, d.amount, l.currency, d.paidOn, d.method, d.reference || null, d.note || null, JSON.stringify(snapshot), user])).rows[0].id;
     await db.query("COMMIT");
   } finally {
     if (!id) await db.query("ROLLBACK");
