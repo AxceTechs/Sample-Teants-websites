@@ -1,6 +1,6 @@
 import { CoTenants } from "@/components/co-tenants";
 import { Remove } from "@/components/remove";
-import { changeRent, deleteTenant } from "@/app/manage";
+import { changeRent, deleteTenant, setOwnerTag, setRentMode } from "@/app/manage";
 import Link from "next/link";
 import { ChevronRight, Pencil, Receipt } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -21,7 +21,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [t, leases, payments] = await Promise.all([
-    pool.query("SELECT full_name, phone, (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=tenants.id) AS photo FROM tenants WHERE id=$1", [id]),
+    pool.query("SELECT full_name, phone, is_owner, (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=tenants.id) AS photo FROM tenants WHERE id=$1", [id]),
     ledger(pool, "WHERE l.id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY l.start_date DESC", [id]),
     pool.query("SELECT id, lease_id, amount, currency, paid_on, receipt_no, voided_at FROM payments WHERE lease_id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY created_at DESC", [id])]);
   if (!t.rows[0]) notFound();
@@ -33,6 +33,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
         <PhotoUpload kind="tenant" id={id} has={!!t.rows[0].photo} />
         <div className="w-full max-w-md space-y-2 pt-2">
           <Bar label="Phone" value={t.rows[0].phone ?? "Not given"} />
+      <ActionForm single action={setOwnerTag.bind(null, id)}><label className="flex items-center gap-3"><input type="checkbox" name="owner" defaultChecked={t.rows[0].is_owner} className="h-5 w-5" />This tenant is the owner. His rent is not counted.</label><Submit>Save</Submit></ActionForm>
           <Modal title="Edit tenant" className={`${ghost} w-full`} trigger={<><Pencil size={16} />Edit tenant</>}>
             <ActionForm action={editTenant.bind(null, id)}><input name="name" required defaultValue={t.rows[0].full_name} aria-label="Name" className="field" /><input name="phone" defaultValue={t.rows[0].phone ?? ""} placeholder="Phone" aria-label="Phone" className="field" /><Submit>Save changes</Submit></ActionForm>
           </Modal>
@@ -43,7 +44,10 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
           <h2 className="font-display text-3xl leading-tight">{l.nickname}, {l.label}{l.end_date && <span className="ml-2 align-middle text-base text-muted">(ended)</span>}</h2>
           <div className="space-y-2">
             <Bar label="Rent" value={`${money(l.terms.amount, l.currency)} every ${l.period_count} ${l.period_unit}(s)`} />
-            <Bar tone="rose" label="Paid up to" value={l.until ? day(l.until) : "Not yet"} />
+            {!l.end_date && <ActionForm single action={setRentMode.bind(null, l.id)}><label>Rent for this apartment<select name="mode" defaultValue={l.rent_mode ?? ""} className="field"><option value="">Follow the tenant tag</option><option value="income">Normal: tenant pays us</option><option value="none">Owner uses it: not counted</option><option value="outgoing">We pay rent here</option></select></label><Submit>Save</Submit></ActionForm>}
+          {l.mode === "none" && <p className="font-bold">Owner uses it. Rent not counted.</p>}
+          {l.mode === "outgoing" && <p className="font-bold">We pay rent here. Payments are money going out.</p>}
+          <Bar tone="rose" label="Paid up to" value={l.until ? day(l.until) : "Not yet"} />
           </div>
           {l.since && <p className={`rounded-2xl px-4 py-3 font-bold ${l.colour === "pending" ? "bg-warn/10 text-warn" : "bg-danger/10 text-danger"}`}>{money(l.owed, l.currency)} still owed. {statusLine(l)}</p>}
           {!l.end_date && <Modal title="Change rent" className="btn btn-ghost" trigger="Change rent">
@@ -51,7 +55,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
             <ActionForm single action={changeRent.bind(null, l.id)}><input name="amount" type="number" step="0.01" required defaultValue={l.terms.amount / 100} aria-label="New rent" className="field" /><Submit>Save rent</Submit></ActionForm>
           </Modal>}
           <CoTenants leaseId={l.id} ended={!!l.end_date} />
-          <Modal title="Record payment" className="btn btn-primary btn-go w-full justify-between !pl-6 sm:w-auto sm:gap-6" trigger={<><span>Record payment</span><Go /></>}>
+          <Modal title="Record payment" className="btn btn-primary btn-go w-full justify-between !pl-6 sm:w-auto sm:gap-6" trigger={<><span>{l.mode === "outgoing" ? "Record payment we made" : "Record payment"}</span><Go /></>}>
             <ActionForm action={recordPayment.bind(null, l.id)}>
               <label>Amount ({l.currency})<input name="amount" type="number" step="0.01" required defaultValue={(l.list.find((c: Charge) => c.paid < c.due)?.due ?? l.terms.amount) / 100} className="field" /></label>
               <label>Paid on<input name="paidOn" type="date" required max={today()} defaultValue={today()} className="field" /></label>

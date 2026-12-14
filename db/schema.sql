@@ -151,3 +151,6 @@ ALTER TABLE leases ADD COLUMN IF NOT EXISTS track_from date;
 ALTER TABLE units ADD COLUMN IF NOT EXISTS unit_type text;
 ALTER TABLE leases ADD COLUMN IF NOT EXISTS rent_history jsonb NOT NULL DEFAULT '[]';
 CREATE TABLE IF NOT EXISTS unit_files (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), unit_id uuid NOT NULL REFERENCES units(id) ON DELETE CASCADE, name text NOT NULL, mime text NOT NULL, data bytea NOT NULL, byte_size int NOT NULL, created_by text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE collections ADD COLUMN IF NOT EXISTS currency currency_code NOT NULL DEFAULT 'XAF';
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_owner boolean NOT NULL DEFAULT false;
+ALTER TABLE leases ADD COLUMN IF NOT EXISTS rent_mode text CHECK (rent_mode IN ('income','none','outgoing'));

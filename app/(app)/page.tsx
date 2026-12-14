@@ -15,7 +15,7 @@ export default async function Home() {
     <>
       <Hero title="Collections" subtitle="Choose a collection to see its houses.">
         <Modal title="New collection" className={primary} trigger={<><Plus size={18} />New collection</>}>
-          <ActionForm single action={addCollection}><input name="name" required placeholder="Collection name" aria-label="Collection name" className="field" /><Submit>Add collection</Submit></ActionForm>
+          <ActionForm single action={addCollection}><input name="name" required placeholder="Collection name" aria-label="Collection name" className="field" /><select name="currency" aria-label="Currency" defaultValue={process.env.NEXT_PUBLIC_DEFAULT_CURRENCY ?? "XAF"} className="field"><option value="XAF">XAF</option><option value="NGN">Naira (NGN)</option></select><Submit>Add collection</Submit></ActionForm>
         </Modal>
       </Hero>
       <Dashboard />

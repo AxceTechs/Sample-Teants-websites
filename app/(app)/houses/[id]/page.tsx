@@ -24,7 +24,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [h, units, tenants] = await Promise.all([
-    pool.query("SELECT nickname, location, address, type, collection_id FROM houses WHERE id=$1", [id]),
+    pool.query("SELECT nickname, location, address, type, collection_id, (SELECT currency FROM collections c WHERE c.id=collection_id) AS currency FROM houses WHERE id=$1", [id]),
     pool.query(`SELECT u.id, u.label, u.unit_type, l.start_date, l.rent_amount, l.period_count, l.period_unit, l.currency, t.id AS tenant_id, t.full_name, t.phone,
       (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=t.id) AS photo
       FROM units u LEFT JOIN leases l ON l.unit_id=u.id AND l.end_date IS NULL
@@ -103,7 +103,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 shrink-0 rounded-full bg-raised object-cover" />
                 <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{[u.unit_type, u.full_name ?? "No tenant"].filter(Boolean).join(" · ")}</span></span>
-                {late.has(u.id) ? <span className={`badge ${colour.get(u.id) === "pending" ? "badge-warn" : "badge-danger"}`}>{colour.get(u.id) === "pending" ? "Pending" : "Not paid"}</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
+                {colour.get(u.id) === "owner" ? <span className="badge badge-owner">Owner uses it</span> : late.has(u.id) ? <span className={`badge ${colour.get(u.id) === "pending" ? "badge-warn" : "badge-danger"}`}>{colour.get(u.id) === "pending" ? "Pending" : "Not paid"}</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
               <Link href={`/units/${u.id}`} className="btn btn-blue">Documents</Link>
@@ -133,7 +133,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                   <input name="name" placeholder="New tenant name" aria-label="New tenant name" className="field" />
                   <input name="phone" type="tel" placeholder="Phone" aria-label="Phone" className="field" />
                   <input name="amount" type="number" step="0.01" required placeholder="Rent amount" aria-label="Rent amount" className="field" />
-                  <select name="currency" aria-label="Currency" defaultValue={process.env.NEXT_PUBLIC_DEFAULT_CURRENCY ?? "XAF"} className="field"><option>XAF</option><option>NGN</option></select>
+                  <select name="currency" aria-label="Currency" defaultValue={house.currency} className="field"><option>XAF</option><option>NGN</option></select>
                   <label>Paid every<input name="count" type="number" min={1} max={3650} defaultValue={1} required className="field" /></label>
                   <label>Period<select name="unit" defaultValue="month" className="field"><option value="day">days</option><option value="week">weeks</option><option value="month">months</option><option value="year">years</option></select></label>
                   <label>Start date<input name="start" type="date" defaultValue={today} required className="field" /></label>

@@ -13,7 +13,7 @@ export default async function Collection({ params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [c, houses] = await Promise.all([
-    pool.query("SELECT name FROM collections WHERE id=$1", [id]),
+    pool.query("SELECT name, currency, is_default FROM collections WHERE id=$1", [id]),
     pool.query("SELECT id, nickname, location FROM houses WHERE collection_id=$1 ORDER BY nickname", [id])]);
   if (!c.rows[0]) notFound();
   return (
@@ -33,8 +33,8 @@ export default async function Collection({ params }: { params: Promise<{ id: str
             <Submit>Add house</Submit>
           </ActionForm>
         </Modal>
-        <Modal title="Rename collection" className="btn btn-ghost" trigger="Rename">
-          <ActionForm single action={editCollection.bind(null, id)}><input name="name" required defaultValue={c.rows[0].name} aria-label="Collection name" className="field" /><Submit>Save name</Submit></ActionForm>
+        <Modal title="Edit collection" className="btn btn-ghost" trigger="Edit">
+          <ActionForm single action={editCollection.bind(null, id)}><input name="name" required defaultValue={c.rows[0].name} readOnly={c.rows[0].is_default} aria-label="Collection name" className="field" /><select name="currency" aria-label="Currency" defaultValue={c.rows[0].currency} className="field"><option value="XAF">XAF</option><option value="NGN">Naira (NGN)</option></select><Submit>Save</Submit></ActionForm>
         </Modal>
       </Hero>
       {houses.rows.length === 0 && <Empty title="No houses yet">Tap Add house to start.</Empty>}

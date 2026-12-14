@@ -40,3 +40,17 @@ export async function deleteTenant(id: string) {
   revalidatePath("/", "layout");
   redirect("/tenants");
 }
+export async function setOwnerTag(tenantId: string, _: string, form: FormData) {
+  await requireSession();
+  await pool.query("UPDATE tenants SET is_owner=$2 WHERE id=$1", [uuid.parse(tenantId), form.get("owner") === "on"]);
+  revalidatePath("/", "layout");
+  return "";
+}
+export async function setRentMode(leaseId: string, _: string, form: FormData) {
+  await requireSession();
+  const mode = z.enum(["income", "none", "outgoing", ""]).safeParse(form.get("mode"));
+  if (!mode.success) return "Choose one of the options";
+  await pool.query("UPDATE leases SET rent_mode=$2 WHERE id=$1 AND end_date IS NULL", [uuid.parse(leaseId), mode.data || null]);
+  revalidatePath("/", "layout");
+  return "";
+}

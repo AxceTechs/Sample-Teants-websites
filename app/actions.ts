@@ -17,9 +17,10 @@ const duplicate = (e: unknown) => (e as { code?: string }).code === "23505";
 export async function addCollection(_: string, form: FormData) {
   const user = await requireSession();
   const name = text.safeParse(form.get("name"));
-  if (!name.success) return "Enter a name";
+  const currency = z.enum(["XAF", "NGN"]).safeParse(form.get("currency"));
+  if (!name.success || !currency.success) return "Enter a name and choose a currency";
   try {
-    await pool.query("INSERT INTO collections (name, created_by) VALUES ($1, $2)", [name.data, user]);
+    await pool.query("INSERT INTO collections (name, created_by, currency) VALUES ($1, $2, $3)", [name.data, user, currency.data]);
   } catch (e) {
     if (duplicate(e)) return "That name is already used";
     throw e;
@@ -79,9 +80,10 @@ export async function editHouse(id: string, _: string, form: FormData) {
 export async function editCollection(id: string, _: string, form: FormData) {
   await requireSession();
   const name = text.safeParse(form.get("name"));
-  if (!name.success) return "Enter a name";
+  const currency = z.enum(["XAF", "NGN"]).safeParse(form.get("currency"));
+  if (!name.success || !currency.success) return "Enter a name and choose a currency";
   try {
-    await pool.query("UPDATE collections SET name=$2 WHERE id=$1", [id, name.data]);
+    await pool.query("UPDATE collections SET name=CASE WHEN is_default THEN name ELSE $2 END, currency=$3 WHERE id=$1", [id, name.data, currency.data]);
   } catch (e) {
     if (duplicate(e)) return "That name is already used";
     throw e;
@@ -134,6 +136,7 @@ export async function recordPayment(leaseId: string, _: string, form: FormData) 
     await db.query("BEGIN");
     await db.query("SELECT 1 FROM leases WHERE id=$1 FOR UPDATE", [leaseId]);
     const [l] = await ledger(db, "WHERE l.id=$1", [leaseId]);
+    if (l.mode === "none") return "No rent is counted for this apartment.";
     if (l.currency === "XAF" && !Number.isInteger(d.amount)) return "XAF has no decimals";
     const payer = (await db.query("SELECT t.id, t.full_name FROM lease_tenants x JOIN tenants t ON t.id=x.tenant_id WHERE x.lease_id=$1 AND t.id::text=$2", [leaseId, String(form.get("paidBy"))])).rows[0] ?? { id: l.tenant_id, full_name: l.full_name };
     const total = toMinor(l.paid) + toMinor(String(d.amount));
@@ -141,7 +144,7 @@ export async function recordPayment(leaseId: string, _: string, form: FormData) 
     const credit = total - after.reduce((s, c) => s + c.paid, 0);
     if (credit > 0 && !l.end_date) return "This amount is too far ahead. Please enter a smaller amount.";
     const lines = after.map((c) => ({ start: c.start, end: c.end, balance: c.due - c.paid, applied: c.paid - (l.list.find((b: { start: string }) => b.start === c.start)?.paid ?? 0) })).filter((x) => x.applied > 0);
-    const snapshot = { org: [process.env.ORG_NAME ?? "AJC Assets", process.env.ORG_ADDRESS, process.env.ORG_PHONE].filter(Boolean), tenant: payer.full_name,
+    const snapshot = { mode: l.mode, org: [process.env.ORG_NAME ?? "AJC Assets", process.env.ORG_ADDRESS, process.env.ORG_PHONE].filter(Boolean), tenant: payer.full_name,
       place: `${l.nickname}, ${l.label}, ${l.address}`, lines, owed: arrears(after, today()), credit, until: paidUntil(after) };
     id = (await db.query(`INSERT INTO payments (lease_id, paid_by_tenant_id, amount, currency, paid_on, method, reference, note, snapshot, created_by)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,

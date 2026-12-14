@@ -17,7 +17,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
       {/* The receipt is paper: always white with black text, in both themes and when printed. */}
       <article className="space-y-3 rounded-[2rem] bg-white p-6 text-black shadow-lift sm:p-10 print:rounded-none print:p-0 print:shadow-none">
         <div className="border-b border-black/15 pb-4">{s.org.map((o: string, i: number) => <p key={o} className={i === 0 ? "font-display text-2xl" : "text-sm text-black/70"}>{o}</p>)}</div>
-        <h1 className="font-display text-3xl sm:text-4xl">Receipt AJC-{String(p.receipt_no).padStart(6, "0")}</h1>
+        <h1 className="font-display text-3xl sm:text-4xl">{s.mode === "outgoing" ? "Payment record" : "Receipt"} AJC-{String(p.receipt_no).padStart(6, "0")}</h1>
         {p.voided_at && <p className="rounded-2xl border-2 border-red-600 p-3 text-xl font-bold text-red-600">CANCELLED: {p.void_reason}</p>}
         <p>Received from <b>{s.tenant}</b> on {day(p.paid_on)}</p>
         <p className="text-black/70">{s.place}</p>

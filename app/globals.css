@@ -151,3 +151,4 @@
   body { background: #fff !important; }
   body::before, body::after { display: none; }
 }
+.badge-owner { background: rgb(139 92 246 / 0.18); color: rgb(139 92 246); }

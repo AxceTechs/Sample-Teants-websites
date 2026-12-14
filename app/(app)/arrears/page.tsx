@@ -5,13 +5,15 @@ import { pool } from "@/lib/db/client";
 import { ledger, statusLine } from "@/lib/ledger";
 import { money } from "@/lib/money";
 export const dynamic = "force-dynamic";
-export default async function Arrears() {
-  const rows = (await ledger(pool)).filter((l) => l.since).sort((a, b) => a.since!.localeCompare(b.since!));
+export default async function Arrears({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const we = (await searchParams).tab === "we";
+  const rows = (await ledger(pool)).filter((l) => l.since && (l.mode === "outgoing") === we).sort((a, b) => a.since!.localeCompare(b.since!));
   return (
     <>
       <Header title="Unpaid rent" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "apartment has" : "apartments have"} unpaid rent.` : undefined}>
         <div className="flex flex-wrap gap-2">{["arrears", "payments", "tenants", "apartments"].map((t) => <a key={t} href={`/export?type=${t}`} className={ghost}><Download size={18} />{t} CSV</a>)}</div>
       </Header>
+      <div className="flex gap-2"><a href="/arrears" className={`btn ${we ? "btn-ghost" : "btn-blue"}`}>Owed to us</a><a href="/arrears?tab=we" className={`btn ${we ? "btn-blue" : "btn-ghost"}`}>We owe</a></div>
       {rows.length === 0 && <Empty title="Nothing is overdue">Every active lease is paid up.</Empty>}
       <ul className="grid gap-3 md:grid-cols-2">{rows.map((l) => (
         <li key={l.id}>

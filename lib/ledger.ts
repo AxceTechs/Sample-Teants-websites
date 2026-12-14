@@ -2,7 +2,7 @@ import { format, intervalToDuration, parseISO, formatDuration } from "date-fns";
 import type { Pool, PoolClient } from "pg";
 import { toMinor } from "./money";
 import { arrears, charges, paidUntil, redOn, rentColour, sinceText, type Charge, type Terms } from "./rent";
-export const LEASES = `SELECT l.*, u.label, h.id AS house_id, h.nickname, h.address, t.id AS tenant_id, t.full_name, t.phone,
+export const LEASES = `SELECT l.*, u.label, h.id AS house_id, h.nickname, h.address, t.id AS tenant_id, t.full_name, t.phone, t.is_owner,
   COALESCE((SELECT sum(amount) FROM payments p WHERE p.lease_id=l.id AND p.voided_at IS NULL),0) AS paid
   FROM leases l JOIN units u ON u.id=l.unit_id JOIN houses h ON h.id=u.house_id
   LEFT JOIN lease_tenants lt ON lt.lease_id=l.id AND lt.is_primary LEFT JOIN tenants t ON t.id=lt.tenant_id`;
@@ -21,7 +21,8 @@ export async function ledger(db: Pool | PoolClient, where = "", args: string[] =
   return rows.map((l) => {
     const terms: Terms = { start: l.start_date, end: l.end_date, trackFrom: l.track_from, count: l.period_count, unit: l.period_unit, amount: toMinor(l.rent_amount),
       history: l.rent_history.map((x: { until: string; amount: number }) => ({ until: x.until, amount: toMinor(String(x.amount)) })) };
-    const list = charges(terms, today(), toMinor(l.paid));
-    return { ...l, terms, list, owed: arrears(list, today()), until: paidUntil(list), colour: ((cols) => cols.includes("notpaid") ? "notpaid" : cols.includes("pending") ? "pending" : "paid")(list.filter((c) => c.start <= today()).map((c) => rentColour(c, today()))), since: list.find((c) => c.start <= today() && c.paid < c.due)?.start };
+    const mode: "income" | "none" | "outgoing" = l.rent_mode ?? (l.is_owner ? "none" : "income");
+    const list = mode === "none" ? [] : charges(terms, today(), toMinor(l.paid));
+    return { ...l, mode, terms, list, owed: arrears(list, today()), until: paidUntil(list), colour: mode === "none" ? "owner" : ((cols) => cols.includes("notpaid") ? "notpaid" : cols.includes("pending") ? "pending" : "paid")(list.filter((c) => c.start <= today()).map((c) => rentColour(c, today()))), since: list.find((c) => c.start <= today() && c.paid < c.due)?.start };
   });
 }
