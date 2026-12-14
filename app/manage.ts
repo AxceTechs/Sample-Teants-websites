@@ -20,14 +20,14 @@ export async function deleteCollection(id: string) {
   const { rowCount } = await pool.query("DELETE FROM collections c WHERE id=$1 AND NOT is_default AND NOT EXISTS (SELECT 1 FROM houses WHERE collection_id=c.id)", [uuid.parse(id)]);
   if (!rowCount) return "Only an empty collection can be deleted, and never the default one";
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/collections");
 }
 export async function deleteHouse(id: string) {
   await requireSession();
   const { rowCount } = await pool.query("DELETE FROM houses WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM leases l JOIN units u ON u.id=l.unit_id WHERE u.house_id=$1)", [uuid.parse(id)]);
   if (!rowCount) return "This house has tenant history, so it can't be deleted";
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/collections");
 }
 export async function deleteTenant(id: string) {
   await requireSession();

@@ -23,6 +23,9 @@ export async function ledger(db: Pool | PoolClient, where = "", args: string[] =
       history: l.rent_history.map((x: { until: string; amount: number }) => ({ until: x.until, amount: toMinor(String(x.amount)) })) };
     const mode: "income" | "none" | "outgoing" = l.rent_mode ?? (l.is_owner ? "none" : "income");
     const list = mode === "none" ? [] : charges(terms, today(), toMinor(l.paid));
-    return { ...l, mode, terms, list, owed: arrears(list, today()), until: paidUntil(list), colour: mode === "none" ? "owner" : ((cols) => cols.includes("notpaid") ? "notpaid" : cols.includes("pending") ? "pending" : "paid")(list.filter((c) => c.start <= today()).map((c) => rentColour(c, today()))), since: list.find((c) => c.start <= today() && c.paid < c.due)?.start };
+    const sofar = list.filter((c) => c.start <= today());
+    const split = (k: string) => sofar.filter((c) => rentColour(c, today()) === k).reduce((s, c) => s + c.due - c.paid, 0);
+    const score = { expected: sofar.reduce((s, c) => s + c.due, 0), paid: sofar.reduce((s, c) => s + Math.min(c.paid, c.due), 0), ahead: list.filter((c) => c.start > today()).reduce((s, c) => s + c.paid, 0) };
+    return { ...l, mode, score, pendingOwed: split("pending"), redOwed: split("notpaid"), terms, list, owed: arrears(list, today()), until: paidUntil(list), colour: mode === "none" ? "owner" : ((cols) => cols.includes("notpaid") ? "notpaid" : cols.includes("pending") ? "pending" : "paid")(list.filter((c) => c.start <= today()).map((c) => rentColour(c, today()))), since: list.find((c) => c.start <= today() && c.paid < c.due)?.start };
   });
 }

@@ -12,6 +12,8 @@ import { Modal } from "@/components/modal";
 import { Bar, Empty, Go, Hero, ghost, primary, rowCard } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit, editHouse, editUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { Legend, ProgressBar, StatusBar, Summary } from "@/components/charts";
+import { tally, type Kind } from "@/lib/stats";
 import { ledger } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
 const months = (n: number, unit: string) => unit === "month" ? n : unit === "year" ? 12 * n : (unit === "week" ? 7 * n : n) / 30.4375;
@@ -34,6 +36,8 @@ export default async function House({ params }: { params: Promise<{ id: string }
     pool.query("SELECT id, full_name FROM tenants ORDER BY full_name")]);
   const active = await ledger(pool, "WHERE h.id=$1 AND l.end_date IS NULL", [id]);
   const colour = new Map(active.map((l) => [l.unit_id, l.colour]));
+  const byUnit = new Map(active.map((l) => [l.unit_id, l]));
+  const segs = units.rows.map((u) => ({ c: (colour.get(u.id) ?? "empty") as Kind, out: byUnit.get(u.id)?.mode === "outgoing" }));
   const late = new Set(active.filter((l) => l.since).map((l) => l.unit_id));
   const until = new Map<string, string | null>(active.map((l) => [l.unit_id, l.until]));
   const photos = (await pool.query("SELECT slot, extract(epoch FROM updated_at)::bigint AS v FROM house_images WHERE house_id=$1", [id])).rows;
@@ -53,6 +57,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
           <ActionForm single action={editHouse.bind(null, id)}>{(["nickname", "location", "address"] as const).map((k) => <input key={k} name={k} required defaultValue={house[k]} aria-label={k} className="field capitalize" />)}<Submit>Save house</Submit></ActionForm>
         </Modal>
       </Hero>
+      <div className="panel space-y-2"><StatusBar segs={segs} /><Summary t={tally(segs)} /><Legend /></div>
       <datalist id="unit-types">{["Studio", "1 bedroom", "2 bedrooms", "3 bedrooms", "Shop", "Office", "Plot"].map((x) => <option key={x} value={x} />)}</datalist>
       <div className="grid gap-6 px-2 py-2 sm:grid-cols-3">
         {[
@@ -102,7 +107,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
               trigger={<>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 shrink-0 rounded-full bg-raised object-cover" />
-                <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{[u.unit_type, u.full_name ?? "No tenant"].filter(Boolean).join(" · ")}</span></span>
+                <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{[u.unit_type, u.full_name ?? "No tenant"].filter(Boolean).join(" · ")}{(() => { const l = byUnit.get(u.id); return l && l.mode === "income" ? <span className="mt-1 block"><span className="block text-xs">{money(l.score.paid, l.currency)} / {money(l.score.expected, l.currency)}{l.score.ahead > 0 && ` + ${money(l.score.ahead, l.currency)} ahead`}</span><ProgressBar paid={l.score.paid} expected={l.score.expected} c={l.colour as Kind} /></span> : null; })()}</span></span>
                 {colour.get(u.id) === "owner" ? <span className="badge badge-owner">Owner uses it</span> : late.has(u.id) ? <span className={`badge ${colour.get(u.id) === "pending" ? "badge-warn" : "badge-danger"}`}>{colour.get(u.id) === "pending" ? "Pending" : "Not paid"}</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
