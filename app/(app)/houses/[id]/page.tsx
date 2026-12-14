@@ -12,6 +12,7 @@ import { Modal } from "@/components/modal";
 import { Bar, Empty, Go, Hero, ghost, primary, rowCard } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit, editHouse, editUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { UnitType } from "@/components/unit-type";
 import { Legend, ProgressBar, StatusBar, Summary } from "@/components/charts";
 import { tally, type Kind } from "@/lib/stats";
 import { ledger } from "@/lib/ledger";
@@ -51,7 +52,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
       <Hero back={`/collections/${house.collection_id}`} title={house.nickname}
         subtitle={<span className="flex items-start gap-2"><MapPin size={18} className="mt-0.5 shrink-0 text-accent" /><span className="min-w-0 break-words">{house.location}, {house.address}</span></span>}>
         <Modal title="Add unit" className={primary} trigger={<><Plus size={18} />Add unit</>}>
-          <ActionForm single action={addUnit.bind(null, id)}><input name="label" required defaultValue={""} placeholder="Apartment name" aria-label="Apartment name" className="field" /><input name="unitType" list="unit-types" maxLength={60} defaultValue={""} placeholder="Apartment type" aria-label="Apartment type" className="field" /><Submit>Add unit</Submit></ActionForm>
+          <ActionForm single action={addUnit.bind(null, id)}><input name="label" required defaultValue={""} placeholder="Apartment name" aria-label="Apartment name" className="field" /><UnitType defaultValue={""} /><Submit>Add unit</Submit></ActionForm>
         </Modal>
         <Modal title="Edit house" className={ghost} trigger="Edit house">
           <ActionForm single action={editHouse.bind(null, id)}>{(["nickname", "location", "address"] as const).map((k) => <input key={k} name={k} required defaultValue={house[k]} aria-label={k} className="field capitalize" />)}<Submit>Save house</Submit></ActionForm>
@@ -113,7 +114,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
               </>}>
               <Link href={`/units/${u.id}`} className="btn btn-blue">Documents</Link>
               <Modal title="Edit apartment" className={ghost} trigger="Edit apartment name and type">
-                <ActionForm single action={editUnit.bind(null, id, u.id)}><input name="label" required defaultValue={u.label} placeholder="Apartment name" aria-label="Apartment name" className="field" /><input name="unitType" list="unit-types" maxLength={60} defaultValue={u.unit_type ?? ""} placeholder="Apartment type" aria-label="Apartment type" className="field" /><Submit>Save apartment</Submit></ActionForm>
+                <ActionForm single action={editUnit.bind(null, id, u.id)}><input name="label" required defaultValue={u.label} placeholder="Apartment name" aria-label="Apartment name" className="field" /><UnitType defaultValue={u.unit_type ?? ""} /><Submit>Save apartment</Submit></ActionForm>
               </Modal>
               {u.tenant_id ? <>
                 <BlurImage src={src(u)} alt={u.full_name} className="h-64 w-full rounded-3xl" />

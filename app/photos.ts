@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { pool } from "@/lib/db/client";
+import { checkPerson } from "@/lib/duplicates";
 export async function savePhoto(kind: "house" | "tenant", id: string, slot: number, form: FormData) {
   const user = await requireSession();
   z.string().uuid().parse(id);
@@ -21,9 +22,13 @@ export async function savePhoto(kind: "house" | "tenant", id: string, slot: numb
 }
 export async function editTenant(id: string, _: string, form: FormData) {
   await requireSession();
-  const p = z.object({ name: z.string().trim().min(1).max(200), phone: z.string().trim().max(40) }).safeParse(Object.fromEntries(form));
+  const t = z.string().trim().max(200);
+  const p = z.object({ name: t.min(1), phone: t, email: t, nationalId: t, occupation: t, emergencyName: t, emergencyPhone: t, notes: z.string().trim().max(1000) }).safeParse(Object.fromEntries(form));
   if (!p.success) return "Enter a name";
-  await pool.query("UPDATE tenants SET full_name=$2, phone=$3 WHERE id=$1", [id, p.data.name, p.data.phone || null]);
+  const d = p.data, bad = await checkPerson(d.name, d.phone || null, id);
+  if (bad) return bad;
+  await pool.query("UPDATE tenants SET full_name=$2, phone=$3, email=$4, national_id=$5, occupation=$6, emergency_name=$7, emergency_phone=$8, notes=$9 WHERE id=$1",
+    [z.string().uuid().parse(id), d.name, d.phone || null, d.email || null, d.nationalId || null, d.occupation || null, d.emergencyName || null, d.emergencyPhone || null, d.notes || null]);
   revalidatePath("/", "layout");
   return "";
 }

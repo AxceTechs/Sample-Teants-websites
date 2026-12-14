@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertCircle, Home, LayoutGrid, Users } from "lucide-react";
+import { AlertCircle, Building2, Home, LayoutGrid, Users } from "lucide-react";
 const items = [
   { href: "/", label: "Home", Icon: Home, match: [] },
   { href: "/collections", label: "Collections", Icon: LayoutGrid, match: ["/houses"] },
+  { href: "/apartments", label: "Apartments", Icon: Building2, match: [] },
   { href: "/tenants", label: "Tenants", Icon: Users, match: [] },
   { href: "/arrears", label: "Unpaid rent", Icon: AlertCircle, match: [] },
 ];

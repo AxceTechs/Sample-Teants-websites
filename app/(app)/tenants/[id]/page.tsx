@@ -13,6 +13,8 @@ import { Modal } from "@/components/modal";
 import { Bar, Go, Header, ghost } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { PhoneCopy } from "@/components/phone-copy";
+import type { Cur } from "@/lib/phone";
 import { day, ledger, statusLine, today } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
 import { redOn, rentColour, type Charge } from "@/lib/rent";
@@ -21,7 +23,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const [t, leases, payments] = await Promise.all([
-    pool.query("SELECT full_name, phone, is_owner, (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=tenants.id) AS photo FROM tenants WHERE id=$1", [id]),
+    pool.query("SELECT full_name, phone, is_owner, email, national_id, occupation, emergency_name, emergency_phone, notes, (SELECT extract(epoch FROM updated_at)::bigint FROM tenant_images WHERE tenant_id=tenants.id) AS photo FROM tenants WHERE id=$1", [id]),
     ledger(pool, "WHERE l.id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY l.start_date DESC", [id]),
     pool.query("SELECT id, lease_id, amount, currency, paid_on, receipt_no, voided_at FROM payments WHERE lease_id IN (SELECT lease_id FROM lease_tenants WHERE tenant_id=$1) ORDER BY created_at DESC", [id])]);
   if (!t.rows[0]) notFound();
@@ -32,10 +34,11 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
         <BlurImage src={t.rows[0].photo ? `/images/tenant/${id}/1?v=${t.rows[0].photo}` : "/defaults/tenant-default.jpg"} alt={t.rows[0].full_name} className="h-60 w-52 rounded-3xl border-4 border-raised sm:h-72 sm:w-60" />
         <PhotoUpload kind="tenant" id={id} has={!!t.rows[0].photo} />
         <div className="w-full max-w-md space-y-2 pt-2">
-          <Bar label="Phone" value={t.rows[0].phone ?? "Not given"} />
+          <PhoneCopy phone={t.rows[0].phone} currency={(leases[0]?.currency ?? process.env.NEXT_PUBLIC_DEFAULT_CURRENCY ?? "XAF") as Cur} />
+      {([["Email", "email"], ["ID number", "national_id"], ["Job", "occupation"], ["Emergency contact", "emergency_name"], ["Emergency phone", "emergency_phone"], ["Notes", "notes"]] as const).filter(([, k]) => t.rows[0][k]).map(([l, k]) => <Bar key={k} label={l} value={t.rows[0][k]} />)}
       <ActionForm single action={setOwnerTag.bind(null, id)}><label className="flex items-center gap-3"><input type="checkbox" name="owner" defaultChecked={t.rows[0].is_owner} className="h-5 w-5" />This tenant is the owner. His rent is not counted.</label><Submit>Save</Submit></ActionForm>
           <Modal title="Edit tenant" className={`${ghost} w-full`} trigger={<><Pencil size={16} />Edit tenant</>}>
-            <ActionForm action={editTenant.bind(null, id)}><input name="name" required defaultValue={t.rows[0].full_name} aria-label="Name" className="field" /><input name="phone" defaultValue={t.rows[0].phone ?? ""} placeholder="Phone" aria-label="Phone" className="field" /><Submit>Save changes</Submit></ActionForm>
+            <ActionForm action={editTenant.bind(null, id)}><input name="name" required defaultValue={t.rows[0].full_name} aria-label="Name" className="field" /><input name="phone" defaultValue={t.rows[0].phone ?? ""} placeholder="Phone" aria-label="Phone" className="field" /><input name="email" defaultValue={t.rows[0].email ?? ""} placeholder="Email" aria-label="Email" className="field" /><input name="nationalId" defaultValue={t.rows[0].national_id ?? ""} placeholder="ID number" aria-label="ID number" className="field" /><input name="occupation" defaultValue={t.rows[0].occupation ?? ""} placeholder="Job" aria-label="Job" className="field" /><input name="emergencyName" defaultValue={t.rows[0].emergency_name ?? ""} placeholder="Emergency contact name" aria-label="Emergency contact name" className="field" /><input name="emergencyPhone" defaultValue={t.rows[0].emergency_phone ?? ""} placeholder="Emergency contact phone" aria-label="Emergency contact phone" className="field" /><textarea name="notes" defaultValue={t.rows[0].notes ?? ""} placeholder="Notes" aria-label="Notes" className="field py-2 sm:col-span-2" /><Submit>Save changes</Submit></ActionForm>
           </Modal>
         </div>
       </section>

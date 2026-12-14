@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { pool } from "@/lib/db/client";
+import { checkPerson } from "@/lib/duplicates";
 import { ASSIGN } from "@/lib/db/sql";
 import { ledger, today } from "@/lib/ledger";
 import { arrears, charges, paidUntil } from "@/lib/rent";
@@ -107,6 +108,7 @@ export async function assignTenant(unitId: string, _: string, form: FormData) {
   if (!p.success) return "Check the dates and rent";
   const l = p.data;
   if (!l.tenant && !l.name) return "Choose a tenant or type a new name";
+  if (!l.tenant) { const bad = await checkPerson(l.name, l.phone || null); if (bad) return bad; }
   if (l.currency === "XAF" && !Number.isInteger(l.amount)) return "XAF has no decimals";
   try {
     await pool.query(ASSIGN, [l.tenant || null, l.name, l.phone || null, user, unitId, l.start, l.amount, l.count, l.unit, l.currency, l.track || null]);

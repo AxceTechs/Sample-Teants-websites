@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { pool } from "@/lib/db/client";
+import { checkPerson } from "@/lib/duplicates";
 const uuid = z.string().uuid();
 const done = () => { revalidatePath("/", "layout"); return ""; };
 export async function addCoTenant(leaseId: string, _: string, form: FormData) {
@@ -11,10 +12,23 @@ export async function addCoTenant(leaseId: string, _: string, form: FormData) {
   const name = String(form.get("name") ?? "").trim().slice(0, 200);
   if (!id) {
     if (!name) return "Choose a tenant or type a name";
+    const bad = await checkPerson(name, String(form.get("phone") ?? "").trim() || null);
+    if (bad) return bad;
     id = (await pool.query("INSERT INTO tenants (full_name, phone, created_by) VALUES ($1,$2,$3) RETURNING id", [name, String(form.get("phone") ?? "").trim().slice(0, 40) || null, user])).rows[0].id;
   }
   await pool.query("INSERT INTO lease_tenants (lease_id, tenant_id, joined_on) VALUES ($1,$2,(now() AT TIME ZONE 'Africa/Douala')::date) ON CONFLICT (lease_id, tenant_id) DO UPDATE SET left_on=NULL", [uuid.parse(leaseId), uuid.parse(id)]);
   return done();
+}
+export async function makeMainTenant(leaseId: string, tenantId: string) {
+  await requireSession();
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    await db.query("UPDATE lease_tenants SET is_primary=false WHERE lease_id=$1", [uuid.parse(leaseId)]);
+    await db.query("UPDATE lease_tenants SET is_primary=true WHERE lease_id=$1 AND tenant_id=$2 AND left_on IS NULL", [leaseId, uuid.parse(tenantId)]);
+    await db.query("COMMIT");
+  } catch (e) { await db.query("ROLLBACK"); throw e; } finally { db.release(); }
+  done();
 }
 export async function removeCoTenant(leaseId: string, tenantId: string) {
   await requireSession();
