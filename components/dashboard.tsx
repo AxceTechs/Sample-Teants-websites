@@ -15,10 +15,10 @@ export async function Dashboard() {
   return (
     <section className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Houses" value={c.houses} /><Stat label="Units" value={c.units} /><Stat label="Empty" value={c.empty} /><Stat label="Overdue leases" value={late.length} tone="danger" />
+        <Stat label="Houses" value={c.houses} /><Stat label="Units" value={c.units} /><Stat label="Empty" value={c.empty} /><Stat label="Unpaid rent" value={late.length} tone="danger" />
       </div>
       {(["XAF", "NGN"] as Currency[]).map((cur) => { const owed = late.filter((l) => l.currency === cur).reduce((s, l) => s + l.owed, 0);
-        return owed > 0 && <Link key={cur} href="/arrears" className="panel block font-bold text-danger">Outstanding: {money(owed, cur)}</Link>; })}
+        return owed > 0 && <Link key={cur} href="/arrears" className="panel block font-bold text-danger">Money still owed: {money(owed, cur)}</Link>; })}
       {soon.map((l) => <Link key={l.id} href={`/tenants/${l.tenant_id}`} className="panel block text-warn">{l.full_name}, {l.nickname}, {l.label}: {l.days === 0 ? "rent expires today" : `rent expires in ${l.days} day(s)`}</Link>)}
     </section>
   );

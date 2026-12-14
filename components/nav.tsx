@@ -5,7 +5,7 @@ import { AlertCircle, LayoutGrid, Users } from "lucide-react";
 const items = [
   { href: "/", label: "Collections", Icon: LayoutGrid, match: ["/collections", "/houses"] },
   { href: "/tenants", label: "Tenants", Icon: Users, match: [] },
-  { href: "/arrears", label: "Overdue", Icon: AlertCircle, match: [] },
+  { href: "/arrears", label: "Unpaid rent", Icon: AlertCircle, match: [] },
 ];
 /** "top" = links in the header bar. "tab" = icon tabs in the phone bottom bar. */
 export function NavLinks({ variant }: { variant: "top" | "tab" }) {

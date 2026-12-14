@@ -13,11 +13,10 @@ import { Modal } from "@/components/modal";
 import { Bar, Go, Header, ghost } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
 import { pool } from "@/lib/db/client";
-import { day, ledger, overdue, today } from "@/lib/ledger";
+import { day, ledger, statusLine, today } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
-import { state, type Charge } from "@/lib/rent";
-const labels = { paid: ["Paid", "badge-ok"], advance: ["Advance", "badge-info"], advance_partial: ["Advance (partial)", "badge-info"],
-  partial: ["Partial", "badge-warn"], unpaid: ["Not paid", "badge-danger"], upcoming: ["Upcoming", ""] };
+import { redOn, rentColour, type Charge } from "@/lib/rent";
+const labels = { paid: ["Paid", "badge-ok"], ahead: ["Paid ahead", "badge-info"], pending: ["Pending", "badge-warn"], notpaid: ["Not paid", "badge-danger"], notdue: ["Not due yet", ""] };
 export default async function Tenant({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
@@ -44,9 +43,9 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
           <h2 className="font-display text-3xl leading-tight">{l.nickname}, {l.label}{l.end_date && <span className="ml-2 align-middle text-base text-muted">(ended)</span>}</h2>
           <div className="space-y-2">
             <Bar label="Rent" value={`${money(l.terms.amount, l.currency)} every ${l.period_count} ${l.period_unit}(s)`} />
-            <Bar tone="rose" label="Paid until" value={l.until ? day(l.until) : "Not yet"} />
+            <Bar tone="rose" label="Paid up to" value={l.until ? day(l.until) : "Not yet"} />
           </div>
-          {l.since && <p className="rounded-2xl bg-danger/10 px-4 py-3 font-bold text-danger">{money(l.owed, l.currency)} owed. {overdue(l.since)}</p>}
+          {l.since && <p className={`rounded-2xl px-4 py-3 font-bold ${l.colour === "pending" ? "bg-warn/10 text-warn" : "bg-danger/10 text-danger"}`}>{money(l.owed, l.currency)} still owed. {statusLine(l)}</p>}
           {!l.end_date && <Modal title="Change rent" className="btn btn-ghost" trigger="Change rent">
             <p className="text-sm text-muted">Applies to periods starting after today, including ones paid ahead.</p>
             <ActionForm single action={changeRent.bind(null, l.id)}><input name="amount" type="number" step="0.01" required defaultValue={l.terms.amount / 100} aria-label="New rent" className="field" /><Submit>Save rent</Submit></ActionForm>
@@ -63,8 +62,8 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
               <Submit>Save payment</Submit>
             </ActionForm>
           </Modal>
-          <ul className="divide-y divide-line/10">{[...(l.list as Charge[])].reverse().map((c) => { const [name, tone] = labels[state(c, today())]; return (
-            <li key={c.start} className="flex flex-wrap items-center justify-between gap-2 py-3"><span>{day(c.start)}</span><span className="flex flex-wrap items-center justify-end gap-2 text-right"><span className={`badge ${tone}`}>{name}</span>{c.paid < c.due && <span className="text-sm text-muted">balance {money(c.due - c.paid, l.currency)}</span>}</span></li>); })}</ul>
+          <ul className="divide-y divide-line/10">{[...(l.list as Charge[])].reverse().map((c) => { const [name, tone] = labels[rentColour(c, today())]; return (
+            <li key={c.start} className="flex flex-wrap items-center justify-between gap-2 py-3"><span>{day(c.start)}</span><span className="flex flex-wrap items-center justify-end gap-2 text-right"><span className={`badge ${tone}`}>{name}</span>{c.paid < c.due && <span className="text-sm text-muted">Paid {money(c.paid, l.currency)} of {money(c.due, l.currency)}. Balance {money(c.due - c.paid, l.currency)}.</span>}{rentColour(c, today()) === "pending" && <span className="w-full text-right text-sm text-warn">Due {day(c.start)}. Turns red on {day(redOn(c))}.</span>}{rentColour(c, today()) === "notpaid" && <span className="w-full text-right text-sm text-danger">Not paid since {day(c.start)}.</span>}</span></li>); })}</ul>
           {payments.rows.some((p) => p.lease_id === l.id) && <div className="space-y-2">
             <h3 className="font-display text-2xl">Receipts</h3>
             {payments.rows.filter((p) => p.lease_id === l.id).map((p) => (
@@ -75,7 +74,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
                 <ChevronRight size={16} className="shrink-0 text-muted" />
               </Link>))}
           </div>}
-          {!l.end_date && <form action={endLease.bind(null, l.id)} className="flex justify-center"><Submit quiet ask="End this lease? The unit becomes empty.">End lease</Submit></form>}
+          {!l.end_date && <form action={endLease.bind(null, l.id)} className="flex justify-center"><Submit quiet ask="Mark this tenant as moved out? The unit becomes empty.">Tenant has moved out</Submit></form>}
         </section>
       ))}
       <Remove label="Delete tenant" action={deleteTenant.bind(null, id)} />

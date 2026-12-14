@@ -33,6 +33,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
       WHERE u.house_id=$1 AND u.archived_at IS NULL ORDER BY length(u.label), u.label`, [id]),
     pool.query("SELECT id, full_name FROM tenants ORDER BY full_name")]);
   const active = await ledger(pool, "WHERE h.id=$1 AND l.end_date IS NULL", [id]);
+  const colour = new Map(active.map((l) => [l.unit_id, l.colour]));
   const late = new Set(active.filter((l) => l.since).map((l) => l.unit_id));
   const until = new Map<string, string | null>(active.map((l) => [l.unit_id, l.until]));
   const photos = (await pool.query("SELECT slot, extract(epoch FROM updated_at)::bigint AS v FROM house_images WHERE house_id=$1", [id])).rows;
@@ -57,7 +58,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
         {[
           { sphere: "sphere-blue", value: units.rows.length, title: "Units", text: "Apartments or plots in this house." },
           { sphere: "sphere-white", value: occupied, title: "Occupied", text: `${units.rows.length - occupied} empty and ready for a tenant.` },
-          { sphere: "sphere-coral", value: late.size, title: "Overdue", text: late.size ? "Units with rent past due." : "Every tenant is paid up." },
+          { sphere: "sphere-coral", value: late.size, title: "Unpaid rent", text: late.size ? "Apartments with unpaid rent." : "Every tenant is paid up." },
         ].map((f) => (
           <div key={f.title} className="flex items-start gap-4">
             <span className={`sphere ${f.sphere} grid h-14 w-14 shrink-0 place-items-center font-display text-xl`}>{f.value}</span>
@@ -102,10 +103,10 @@ export default async function House({ params }: { params: Promise<{ id: string }
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.tenant_id ? src(u) : "/defaults/unit-empty.png"} alt="" className="h-12 w-12 shrink-0 rounded-full bg-raised object-cover" />
                 <span className="min-w-0 flex-1 break-words font-bold">{u.label}<span className="block text-sm font-normal text-muted">{[u.unit_type, u.full_name ?? "No tenant"].filter(Boolean).join(" · ")}</span></span>
-                {late.has(u.id) ? <span className="badge badge-danger">Not paid</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
+                {late.has(u.id) ? <span className={`badge ${colour.get(u.id) === "pending" ? "badge-warn" : "badge-danger"}`}>{colour.get(u.id) === "pending" ? "Pending" : "Not paid"}</span> : u.tenant_id ? <span className="badge badge-ok">Up to date</span> : <span className="badge">Empty</span>}
                 <ChevronRight size={18} className="shrink-0 text-muted" />
               </>}>
-              <Link href={`/units/${u.id}`} className="btn btn-blue">Open safe (documents)</Link>
+              <Link href={`/units/${u.id}`} className="btn btn-blue">Documents</Link>
               <Modal title="Edit apartment" className={ghost} trigger="Edit apartment name and type">
                 <ActionForm single action={editUnit.bind(null, id, u.id)}><input name="label" required defaultValue={u.label} placeholder="Apartment name" aria-label="Apartment name" className="field" /><input name="unitType" list="unit-types" maxLength={60} defaultValue={u.unit_type ?? ""} placeholder="Apartment type" aria-label="Apartment type" className="field" /><Submit>Save apartment</Submit></ActionForm>
               </Modal>
@@ -122,7 +123,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                 <div className="space-y-2">
                   <Bar tone="green" label="Rent per month" value={money(Math.round(toMinor(u.rent_amount) / months(u.period_count, u.period_unit)), u.currency)} />
                   <Bar tone="green" label="Time in residence" value={stay(u.start_date, today)} />
-                  <Bar tone="rose" label="Paid until" value={until.get(u.id) ? format(parseISO(until.get(u.id)!), "dd-MM-yyyy") : "Not yet"} />
+                  <Bar tone="rose" label="Paid up to" value={until.get(u.id) ? format(parseISO(until.get(u.id)!), "dd-MM-yyyy") : "Not yet"} />
                 </div>
                 <Link href={`/tenants/${u.tenant_id}`} className="btn btn-primary btn-go w-full justify-between !pl-6"><span>Open full page</span><Go /></Link>
               </> : <>
@@ -136,7 +137,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
                   <label>Paid every<input name="count" type="number" min={1} max={3650} defaultValue={1} required className="field" /></label>
                   <label>Period<select name="unit" defaultValue="month" className="field"><option value="day">days</option><option value="week">weeks</option><option value="month">months</option><option value="year">years</option></select></label>
                   <label>Start date<input name="start" type="date" defaultValue={today} required className="field" /></label>
-                  <label>Track rent from (optional)<input name="track" type="date" className="field" /></label>
+                  <label>Start counting rent from (optional)<input name="track" type="date" className="field" /></label>
                   <Submit>Add tenant</Submit>
                 </ActionForm>
                 <form action={deleteUnit.bind(null, id, u.id)} className="flex justify-center"><Submit quiet ask={`Delete ${u.label}? Files in its safe may be lost.`}><Trash2 size={16} />Delete unit</Submit></form>

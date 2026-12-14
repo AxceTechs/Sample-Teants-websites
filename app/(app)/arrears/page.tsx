@@ -2,14 +2,14 @@ import Link from "next/link";
 import { Download, Phone } from "lucide-react";
 import { Empty, Header, ghost } from "@/components/ui";
 import { pool } from "@/lib/db/client";
-import { ledger, overdue } from "@/lib/ledger";
+import { ledger, statusLine } from "@/lib/ledger";
 import { money } from "@/lib/money";
 export const dynamic = "force-dynamic";
 export default async function Arrears() {
   const rows = (await ledger(pool)).filter((l) => l.since).sort((a, b) => a.since!.localeCompare(b.since!));
   return (
     <>
-      <Header title="Overdue rent" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "lease is" : "leases are"} behind on rent.` : undefined}>
+      <Header title="Unpaid rent" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "apartment has" : "apartments have"} unpaid rent.` : undefined}>
         <div className="flex flex-wrap gap-2">{["arrears", "payments", "tenants", "apartments"].map((t) => <a key={t} href={`/export?type=${t}`} className={ghost}><Download size={18} />{t} CSV</a>)}</div>
       </Header>
       {rows.length === 0 && <Empty title="Nothing is overdue">Every active lease is paid up.</Empty>}
@@ -19,7 +19,7 @@ export default async function Arrears() {
             <span className="block break-words font-display text-2xl leading-tight">{l.full_name}</span>
             <span className="block text-sm text-muted">{l.nickname}, {l.label}</span>
             <span className="block text-lg font-bold text-danger">{money(l.owed, l.currency)}</span>
-            <span className="block text-sm text-danger">{overdue(l.since!)}</span>
+            <span className={`block text-sm ${l.colour === "pending" ? "text-warn" : "text-danger"}`}>{statusLine(l)}</span>
             {l.phone && <span className="flex items-center gap-2 text-sm text-muted"><Phone size={14} />{l.phone}</span>}
           </Link>
         </li>

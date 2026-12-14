@@ -13,9 +13,9 @@ export default async function Safe({ params }: { params: Promise<{ id: string }>
   const { rows } = await pool.query("SELECT id, name, byte_size FROM unit_files WHERE unit_id=$1 ORDER BY created_at DESC", [id]);
   return (
     <>
-      <Header back={`/houses/${u.house_id}`} title={`${u.label} safe`} subtitle="Tenancy agreements, ID copies and photos. 4 MB per file." />
+      <Header back={`/houses/${u.house_id}`} title={`${u.label} documents`} subtitle="Tenancy agreements, ID copies and photos. 4 MB per file." />
       <div className="panel"><ActionForm single action={addFile.bind(null, id)}><input name="file" type="file" required aria-label="File" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" className="field py-3" /><Submit>Upload to safe</Submit></ActionForm></div>
-      {rows.length === 0 && <Empty title="The safe is empty">Upload the first document above.</Empty>}
+      {rows.length === 0 && <Empty title="No documents yet">Upload the first document above.</Empty>}
       <ul className="space-y-2">{rows.map((f) => (
         <li key={f.id} className="panel flex flex-wrap items-center gap-3">
           <FileText size={20} />

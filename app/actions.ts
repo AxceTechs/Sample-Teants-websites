@@ -49,7 +49,7 @@ export async function addUnit(houseId: string, _: string, form: FormData) {
   try {
     await pool.query("INSERT INTO units (house_id, label, created_by, unit_type) VALUES ($1,$2,$3,$4)", [houseId, label.data, user, String(form.get("unitType") ?? "").trim().slice(0, 60) || null]);
   } catch (e) {
-    if (duplicate(e)) return "That unit already exists";
+    if (duplicate(e)) return "That apartment already exists";
     throw e;
   }
   revalidatePath(`/houses/${houseId}`);
@@ -109,7 +109,7 @@ export async function assignTenant(unitId: string, _: string, form: FormData) {
   try {
     await pool.query(ASSIGN, [l.tenant || null, l.name, l.phone || null, user, unitId, l.start, l.amount, l.count, l.unit, l.currency, l.track || null]);
   } catch (e) {
-    if (duplicate(e)) return "This unit already has a tenant";
+    if (duplicate(e)) return "A tenant already lives in this apartment";
     throw e;
   }
   revalidatePath("/", "layout");
@@ -139,7 +139,7 @@ export async function recordPayment(leaseId: string, _: string, form: FormData) 
     const total = toMinor(l.paid) + toMinor(String(d.amount));
     const after = charges(l.terms, today(), total);
     const credit = total - after.reduce((s, c) => s + c.paid, 0);
-    if (credit > 0 && !l.end_date) return "Amount is too far in advance";
+    if (credit > 0 && !l.end_date) return "This amount is too far ahead. Please enter a smaller amount.";
     const lines = after.map((c) => ({ start: c.start, end: c.end, balance: c.due - c.paid, applied: c.paid - (l.list.find((b: { start: string }) => b.start === c.start)?.paid ?? 0) })).filter((x) => x.applied > 0);
     const snapshot = { org: [process.env.ORG_NAME ?? "AJC Assets", process.env.ORG_ADDRESS, process.env.ORG_PHONE].filter(Boolean), tenant: payer.full_name,
       place: `${l.nickname}, ${l.label}, ${l.address}`, lines, owed: arrears(after, today()), credit, until: paidUntil(after) };

@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, addYears, format, parseISO } from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, format, formatDuration, intervalToDuration, parseISO } from "date-fns";
 export type Unit = "day" | "week" | "month" | "year";
 export type Terms = { start: string; end?: string | null; trackFrom?: string | null; count: number; unit: Unit; amount: number; history?: { until: string; amount: number }[] };
 export type Charge = { start: string; end: string; due: number; paid: number };
@@ -26,12 +26,18 @@ export function charges(t: Terms, today: string, paidTotal: number): Charge[] {
   }
   return out;
 }
-export function state(c: Charge, today: string) {
-  const future = c.start > today;
-  if (c.paid >= c.due) return future ? "advance" : "paid";
-  if (c.paid > 0) return future ? "advance_partial" : "partial";
-  return future ? "upcoming" : "unpaid";
+export type Colour = "paid" | "ahead" | "pending" | "notpaid" | "notdue";
+const grace = () => Number(process.env.NEXT_PUBLIC_GRACE_MONTHS ?? 1);
+/** The date a late rent line turns red. */
+export const redOn = (c: Charge, months = grace()) => iso(addMonths(parseISO(c.start), months));
+export function rentColour(c: Charge, today: string, months = grace()): Colour {
+  if (c.paid >= c.due) return c.start > today ? "ahead" : "paid";
+  if (c.start > today) return c.paid > 0 ? "ahead" : "notdue";
+  return today < redOn(c, months) ? "pending" : "notpaid";
 }
+/** "2 months 13 days" between two dates. */
+export const sinceText = (from: string, to: string) =>
+  formatDuration(intervalToDuration({ start: parseISO(from), end: parseISO(to) }), { format: ["years", "months", "days"] }) || "today";
 export const arrears = (cs: Charge[], today: string) =>
   cs.reduce((s, c) => s + (c.start <= today ? c.due - c.paid : 0), 0);
 export function paidUntil(cs: Charge[]) {
