@@ -4,7 +4,7 @@ import { pool } from "@/lib/db/client";
 import { ledger, today } from "@/lib/ledger";
 import { money, toMinor, type Currency } from "@/lib/money";
 import { ArrowDownToLine, Clock, Coins, House } from "lucide-react";
-import { Legend, Ring, StatusBar, Summary } from "./charts";
+import { Overview, Ring } from "./charts";
 import { load, tally, type Seg } from "@/lib/stats";
 const MONTH = `SELECT p.currency, CASE WHEN COALESCE(l.rent_mode, CASE WHEN t.is_owner THEN 'none' ELSE 'income' END)='outgoing' THEN 'out' ELSE 'in' END AS dir, sum(p.amount) AS total
   FROM payments p JOIN leases l ON l.id=p.lease_id LEFT JOIN lease_tenants lt ON lt.lease_id=l.id AND lt.is_primary LEFT JOIN tenants t ON t.id=lt.tenant_id
@@ -48,7 +48,7 @@ function TopCards({ all, month, soon, segs }: { all: Awaited<ReturnType<typeof l
         <div className={`${card} flex items-center gap-3`}><Ring value={t.lived} total={t.total} /><span className="min-w-0"><House size={18} /><span className="block text-sm text-muted">Apartments lived in</span><b className="block text-lg">{t.lived} of {t.total}</b><span className="text-xs text-muted">{t.empty} empty</span></span></div>
         <div className={card}><Clock size={22} /><span className="block text-sm text-muted">Rent running out soon</span><b className="block text-lg">{soon} {soon === 1 ? "tenant" : "tenants"}</b></div>
       </div>
-      <div className="panel space-y-2"><h2 className="font-display text-xl">Rent health</h2><StatusBar segs={segs} /><Summary t={t} /><Legend /></div>
+      <div className="panel space-y-2"><h2 className="font-display text-xl">Rent health</h2><Overview t={t} /></div>
     </div>
   );
 }

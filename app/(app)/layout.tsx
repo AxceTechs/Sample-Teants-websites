@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { NavLinks } from "@/components/nav";
+import { HomeLink, SideNav, TabNav } from "@/components/nav";
 import { Theme } from "@/components/theme";
 import { IdleGuard } from "@/components/idle-guard";
 import { requireSession } from "@/lib/auth";
@@ -24,15 +24,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span className="sphere sphere-blue h-8 w-8" aria-hidden />AJC Assets
             </Link>
           </div>
-          <nav aria-label="Main" className="hidden items-center sm:flex"><NavLinks variant="top" /></nav>
+          <HomeLink />
           <div className="flex items-center gap-1">
             <Theme className="icon-btn" />
             <form action={logout}><button aria-label="Log out" className="btn btn-blue !min-h-10 !px-4 text-sm"><LogOut size={18} /><span className="hidden sm:inline">Log out</span></button></form>
           </div>
         </div>
       </header>
-      <nav aria-label="Sections" className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center gap-1 rounded-full border border-line/10 bg-surface/90 p-1.5 shadow-lift backdrop-blur-xl sm:hidden print:hidden"><NavLinks variant="tab" /></nav>
-      <div className="mx-auto max-w-6xl px-4 pb-32 pt-6 sm:pb-16 sm:pt-8">
+      <nav aria-label="Sections" className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 items-center gap-1 rounded-full border border-line/10 bg-surface/90 p-1.5 shadow-lift backdrop-blur-xl sm:hidden print:hidden"><TabNav /></nav>
+      <SideNav />
+      <div className="mx-auto max-w-6xl px-4 pb-32 pt-6 sm:pb-16 sm:pl-20 sm:pt-8">
         <IdleGuard minutes={Number(process.env.SESSION_IDLE_MINUTES) || 20} />
         <main className="space-y-6">{children}</main>
       </div>

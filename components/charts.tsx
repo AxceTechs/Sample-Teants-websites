@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { Kind } from "@/lib/stats";
+import type { Kind, tally } from "@/lib/stats";
 const colour: Record<Kind, string> = { paid: "rgb(var(--ok))", pending: "rgb(var(--warn))", notpaid: "rgb(var(--danger))", owner: "rgb(139 92 246)", empty: "rgb(var(--muted) / 0.35)" };
 const order: Kind[] = ["paid", "pending", "notpaid", "owner", "empty"];
 const stripes = (c: string) => `repeating-linear-gradient(45deg, ${c} 0 4px, transparent 4px 8px)`;
@@ -29,4 +29,17 @@ export function ProgressBar({ paid, expected, c }: { paid: number; expected: num
 export function Ring({ value, total }: { value: number; total: number }) {
   const r = 26, len = 2 * Math.PI * r, f = total ? value / total : 0;
   return <svg width="72" height="72" viewBox="0 0 72 72" role="img" aria-label={`${value} of ${total}`} className="shrink-0 -rotate-90"><circle cx="36" cy="36" r={r} fill="none" strokeWidth="9" stroke="rgb(var(--line) / 0.12)" /><circle cx="36" cy="36" r={r} fill="none" strokeWidth="9" strokeLinecap="round" stroke="rgb(var(--blue-hi))" strokeDasharray={`${len * f} ${len}`} /></svg>;
+}
+type T = ReturnType<typeof tally>;
+export function Chips({ t }: { t: T }) {
+  const c: [string, number, string][] = [["Paid", t.paid, "badge-ok"], ["Pending", t.pending, "badge-warn"], ["Not paid", t.notpaid, "badge-danger"], ["Owner", t.owner, "badge-owner"], ["Empty", t.empty, ""]];
+  return <span className="flex flex-wrap gap-1.5">{c.filter(([, n]) => n > 0).map(([l, n, b]) => <span key={l} className={`badge ${b}`}>{n} {l}</span>)}</span>;
+}
+/** Ring chart and count chips. Used where there are many houses, instead of a long bar. */
+export function Overview({ t }: { t: T }) {
+  const counted = t.total - t.empty - t.owner;
+  return (
+    <div className="flex flex-wrap items-center gap-4"><Ring value={t.paid} total={counted} />
+      <div className="space-y-2"><p><b>{t.paid} of {counted}</b> apartments paid</p><Chips t={t} /></div></div>
+  );
 }

@@ -9,7 +9,7 @@ import { z } from "zod";
 import { ActionForm, Submit } from "@/components/forms";
 import { addHouse, editCollection } from "@/app/actions";
 import { pool } from "@/lib/db/client";
-import { Legend, StatusBar, Summary } from "@/components/charts";
+import { Overview, StatusBar, Summary } from "@/components/charts";
 import { load, tally } from "@/lib/stats";
 export default async function Collection({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -41,7 +41,7 @@ export default async function Collection({ params }: { params: Promise<{ id: str
           <ActionForm single action={editCollection.bind(null, id)}><input name="name" required defaultValue={c.rows[0].name} readOnly={c.rows[0].is_default} aria-label="Collection name" className="field" /><select name="currency" aria-label="Currency" defaultValue={c.rows[0].currency} className="field"><option value="XAF">XAF</option><option value="NGN">Naira (NGN)</option></select><Submit>Save</Submit></ActionForm>
         </Modal>
       </Hero>
-      <div className="panel space-y-2"><StatusBar segs={inside} /><Summary t={tally(inside)} /><Legend /></div>
+      <div className="panel"><Overview t={tally(inside)} /></div>
       {houses.rows.length === 0 && <Empty title="No houses yet">Tap Add house to start.</Empty>}
       <ul className="grid gap-4 lg:grid-cols-2">
         {houses.rows.map((h) => { const mine = all.filter((s) => s.house === h.id), t = tally(mine); return (
