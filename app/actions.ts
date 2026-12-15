@@ -8,7 +8,8 @@ import { checkPerson } from "@/lib/duplicates";
 import { ASSIGN } from "@/lib/db/sql";
 import { ledger, today } from "@/lib/ledger";
 import { arrears, charges, paidUntil } from "@/lib/rent";
-import { toMinor } from "@/lib/money";
+import { money, toMinor } from "@/lib/money";
+import { log } from "@/lib/log";
 
 const text = z.string().trim().min(1).max(200);
 const house = z.object({ collection: z.string().uuid(), nickname: text, address: text, location: text,
@@ -22,6 +23,7 @@ export async function addCollection(_: string, form: FormData) {
   if (!name.success || !currency.success) return "Enter a name and choose a currency";
   try {
     await pool.query("INSERT INTO collections (name, created_by, currency) VALUES ($1, $2, $3)", [name.data, user, currency.data]);
+    await log(user, `${user} created the collection "${name.data}".`);
   } catch (e) {
     if (duplicate(e)) return "That name is already used";
     throw e;
@@ -71,10 +73,11 @@ export async function editUnit(houseId: string, unitId: string, _: string, form:
   return "";
 }
 export async function editHouse(id: string, _: string, form: FormData) {
-  await requireSession();
+  const user = await requireSession();
   const p = z.object({ nickname: text, location: text, address: text }).safeParse(Object.fromEntries(form));
   if (!p.success) return "All fields are required";
   await pool.query("UPDATE houses SET nickname=$2, location=$3, address=$4 WHERE id=$1", [id, p.data.nickname, p.data.location, p.data.address]);
+  await log(user, `${user} edited the house ${p.data.nickname}.`, { house: id });
   revalidatePath("/", "layout");
   return "";
 }
@@ -116,13 +119,17 @@ export async function assignTenant(unitId: string, _: string, form: FormData) {
     if (duplicate(e)) return "A tenant already lives in this apartment";
     throw e;
   }
+  const who = (await pool.query("SELECT h.id AS house, h.nickname, u.label, COALESCE((SELECT full_name FROM tenants WHERE id=$2::uuid), $3::text) AS name FROM units u JOIN houses h ON h.id=u.house_id WHERE u.id=$1", [unitId, l.tenant || null, l.name])).rows[0];
+  if (who) await log(user, `${user} moved ${who.name} into ${who.label} (${who.nickname}).`, { house: who.house, unit: unitId, tenant: l.tenant || undefined });
   revalidatePath("/", "layout");
   return "";
 }
 export async function endLease(leaseId: string) {
-  await requireSession();
+  const user = await requireSession();
+  const [info] = await ledger(pool, "WHERE l.id=$1", [leaseId]);
   await pool.query("DELETE FROM leases l WHERE id=$1 AND start_date > (now() AT TIME ZONE 'Africa/Douala')::date AND NOT EXISTS (SELECT 1 FROM payments WHERE lease_id=l.id)", [leaseId]);
   await pool.query("WITH l AS (UPDATE leases SET end_date=GREATEST(start_date, (now() AT TIME ZONE 'Africa/Douala')::date) WHERE id=$1 AND end_date IS NULL RETURNING id, end_date) UPDATE lease_tenants t SET left_on=l.end_date FROM l WHERE t.lease_id=l.id", [leaseId]);
+  if (info) await log(user, `${user} moved ${info.full_name} out of ${info.label} (${info.nickname}).`, { house: info.house_id, unit: info.unit_id, tenant: info.tenant_id });
   revalidatePath("/", "layout");
 }
 const payment = z.object({ amount: z.coerce.number().positive().max(1e10), paidOn: date, method: z.enum(["cash", "bank_transfer", "mobile_money", "other"]),
@@ -152,6 +159,7 @@ export async function recordPayment(leaseId: string, _: string, form: FormData) 
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
       [leaseId, payer.id, d.amount, l.currency, d.paidOn, d.method, d.reference || null, d.note || null, JSON.stringify(snapshot), user])).rows[0].id;
     await db.query("COMMIT");
+    await log(user, `${user} recorded ${money(toMinor(String(d.amount)), l.currency)} from ${payer.full_name} (${l.nickname}, ${l.label}).`, { house: l.house_id, unit: l.unit_id, tenant: payer.id });
   } finally {
     if (!id) await db.query("ROLLBACK");
     db.release();
@@ -160,10 +168,12 @@ export async function recordPayment(leaseId: string, _: string, form: FormData) 
   redirect(`/receipts/${id}`);
 }
 export async function voidPayment(id: string, _: string, form: FormData) {
+  const info = (await pool.query("SELECT p.receipt_no, l.unit_id, u.house_id FROM payments p JOIN leases l ON l.id=p.lease_id JOIN units u ON u.id=l.unit_id WHERE p.id=$1", [id])).rows[0];
   const user = await requireSession();
   const reason = text.safeParse(form.get("reason"));
   if (!reason.success) return "Give a reason";
   await pool.query("UPDATE payments SET voided_at=now(), voided_by=$2, void_reason=$3 WHERE id=$1 AND voided_at IS NULL", [id, user, reason.data]);
+  if (info) await log(user, `${user} cancelled receipt AJC-${String(info.receipt_no).padStart(6, "0")}. Reason: ${reason.data}`, { house: info.house_id, unit: info.unit_id });
   revalidatePath("/", "layout");
   return "";
 }

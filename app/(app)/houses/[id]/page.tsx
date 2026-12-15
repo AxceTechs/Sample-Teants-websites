@@ -12,6 +12,7 @@ import { Modal } from "@/components/modal";
 import { Bar, Empty, Go, Hero, ghost, primary, rowCard } from "@/components/ui";
 import { addUnit, assignTenant, deleteUnit, editHouse, editUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { Activity } from "@/components/activity";
 import { UnitType } from "@/components/unit-type";
 import { Legend, ProgressBar, StatusBar, Summary } from "@/components/charts";
 import { tally, type Kind } from "@/lib/stats";
@@ -155,6 +156,7 @@ export default async function House({ params }: { params: Promise<{ id: string }
         ))}
       </ul>
       <Remove label="Delete house" action={deleteHouse.bind(null, id)} />
+      <Activity house={id} limit={10} />
     </>
   );
 }

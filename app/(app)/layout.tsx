@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { NavLinks } from "@/components/nav";
 import { Theme } from "@/components/theme";
+import { IdleGuard } from "@/components/idle-guard";
 import { requireSession } from "@/lib/auth";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requireSession();
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <nav aria-label="Sections" className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center gap-1 rounded-full border border-line/10 bg-surface/90 p-1.5 shadow-lift backdrop-blur-xl sm:hidden print:hidden"><NavLinks variant="tab" /></nav>
       <div className="mx-auto max-w-6xl px-4 pb-32 pt-6 sm:pb-16 sm:pt-8">
+        <IdleGuard minutes={Number(process.env.SESSION_IDLE_MINUTES) || 20} />
         <main className="space-y-6">{children}</main>
       </div>
     </>

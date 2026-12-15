@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { DoorOpen } from "lucide-react";
 import { Art } from "@/components/art";
 import { Theme } from "@/components/theme";
@@ -7,6 +7,8 @@ import { Go } from "@/components/ui";
 import { login } from "./actions";
 export default function Login() {
   const [error, action, pending] = useActionState(login, "");
+  const [note, setNote] = useState("");
+  useEffect(() => { if (new URLSearchParams(location.search).has("idle")) setNote("You were logged out to keep your data safe."); }, []);
   const field = "min-h-12 w-full rounded-full border-0 bg-white px-5 text-base text-slate-900 shadow-inner placeholder:text-slate-500 focus:outline-none focus:ring-4 focus:ring-white/40";
   return (
     <main className="relative isolate mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-8 overflow-x-clip p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -23,6 +25,7 @@ export default function Login() {
         <button disabled={pending} className="btn btn-primary btn-go w-full justify-between !pl-6">
           {pending ? <span className="mx-auto block h-6 w-6 animate-spin rounded-full border-2 border-coral-ink border-t-transparent" role="status" aria-label="Logging in" /> : <><span>Log in</span><Go /></>}
         </button>
+        {note && !error && <p role="status" className="rounded-full bg-black/30 px-4 py-2 text-center text-sm font-bold text-white">{note}</p>}
         {error && <p role="alert" className="rounded-full bg-black/30 px-4 py-2 text-center text-sm font-bold text-white">{error}</p>}
       </form>
     </main>

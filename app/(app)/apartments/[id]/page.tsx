@@ -8,6 +8,7 @@ import { UnitType } from "@/components/unit-type";
 import { Bar, Empty, Header } from "@/components/ui";
 import { editUnit } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { Activity } from "@/components/activity";
 import { day, ledger, statusLine, today } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
 import { sinceText, rentColour, type Charge } from "@/lib/rent";
@@ -48,6 +49,7 @@ export default async function Apartment({ params }: { params: Promise<{ id: stri
       <section className="space-y-2"><h2 className="font-display text-xl">Payments</h2>
         {pays.rows.length === 0 ? <p className="text-muted">No payments yet.</p> : pays.rows.map((p) => <Link key={p.id} href={`/receipts/${p.id}`} className={`block underline ${p.voided_at ? "opacity-50" : ""}`}>Receipt {p.receipt_no}: {money(toMinor(p.amount), p.currency)} on {day(p.paid_on)}{p.voided_at && " (cancelled)"}</Link>)}</section>
       <Link href={`/units/${id}`} className="btn btn-blue">Documents</Link>
+      <Activity unit={id} limit={10} />
     </>
   );
 }

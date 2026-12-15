@@ -11,7 +11,7 @@ export default async function Arrears({ searchParams }: { searchParams: Promise<
   return (
     <>
       <Header title="Unpaid rent" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "apartment has" : "apartments have"} unpaid rent.` : undefined}>
-        <div className="flex flex-wrap gap-2">{["arrears", "payments", "tenants", "apartments"].map((t) => <a key={t} href={`/export?type=${t}`} className={ghost}><Download size={18} />{t} CSV</a>)}</div>
+        <div className="flex flex-wrap gap-2">{["arrears", "rentdue", "payments", "tenants", "apartments"].map((t) => <a key={t} href={`/export?type=${t}`} className={ghost}><Download size={18} />{({ arrears: "Unpaid rent", rentdue: "Rent due, month by month", payments: "Payments", tenants: "Tenants", apartments: "Apartments" } as Record<string, string>)[t]} CSV</a>)}</div>
       </Header>
       <div className="flex gap-2"><a href="/arrears" className={`btn ${we ? "btn-ghost" : "btn-blue"}`}>Owed to us</a><a href="/arrears?tab=we" className={`btn ${we ? "btn-blue" : "btn-ghost"}`}>We owe</a></div>
       {rows.length === 0 && <Empty title="Nothing is overdue">Every active lease is paid up.</Empty>}

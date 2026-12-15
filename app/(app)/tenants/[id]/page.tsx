@@ -13,6 +13,7 @@ import { Modal } from "@/components/modal";
 import { Bar, Go, Header, ghost } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { Activity } from "@/components/activity";
 import { PaymentAmount } from "@/components/payment-amount";
 import { PhoneCopy } from "@/components/phone-copy";
 import type { Cur } from "@/lib/phone";
@@ -86,6 +87,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
         </section>
       ))}
       <Remove label="Delete tenant" action={deleteTenant.bind(null, id)} />
+      <Activity tenant={id} limit={10} />
     </>
   );
 }

@@ -12,6 +12,6 @@ export async function login(_: string, form: FormData) {
     await new Promise((r) => setTimeout(r, 500));
     return "Wrong username or password";
   }
-  (await cookies()).set("session", await sign(name), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 604800, path: "/" });
+  (await cookies()).set("session", await sign(name), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: (Number(process.env.SESSION_IDLE_MINUTES) || 20) * 60, path: "/" });
   redirect("/");
 }

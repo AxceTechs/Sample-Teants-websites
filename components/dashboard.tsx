@@ -10,9 +10,10 @@ const MONTH = `SELECT p.currency, CASE WHEN COALESCE(l.rent_mode, CASE WHEN t.is
   FROM payments p JOIN leases l ON l.id=p.lease_id LEFT JOIN lease_tenants lt ON lt.lease_id=l.id AND lt.is_primary LEFT JOIN tenants t ON t.id=lt.tenant_id
   WHERE p.voided_at IS NULL AND to_char(p.paid_on,'YYYY-MM')=to_char(now() AT TIME ZONE 'Africa/Douala','YYYY-MM') GROUP BY 1, 2`;
 export async function Dashboard() {
-  const [counts, all, month, st] = await Promise.all([
+  const [counts, all, month] = await Promise.all([
     pool.query("SELECT (SELECT count(*) FROM houses)::int AS houses, count(*)::int AS units, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM leases WHERE unit_id=u.id AND end_date IS NULL))::int AS empty FROM units u WHERE archived_at IS NULL"),
-    ledger(pool), pool.query(MONTH), load()]);
+    ledger(pool), pool.query(MONTH)]);
+  const st = await load(all);
   const c = counts.rows[0];
   const late = all.filter((l) => l.since && l.mode !== "outgoing");
   const weOwe = all.filter((l) => l.since && l.mode === "outgoing");

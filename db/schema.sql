@@ -155,3 +155,6 @@ ALTER TABLE collections ADD COLUMN IF NOT EXISTS currency currency_code NOT NULL
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_owner boolean NOT NULL DEFAULT false;
 ALTER TABLE leases ADD COLUMN IF NOT EXISTS rent_mode text CHECK (rent_mode IN ('income','none','outgoing'));
 ALTER TABLE leases ADD COLUMN IF NOT EXISTS opening_balance numeric(14,2) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS activity_log (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), actor text NOT NULL, text text NOT NULL, house_id uuid, unit_id uuid, tenant_id uuid);
+CREATE INDEX IF NOT EXISTS activity_at_idx ON activity_log (at DESC);
+CREATE INDEX IF NOT EXISTS payments_paid_on_idx ON payments (paid_on);

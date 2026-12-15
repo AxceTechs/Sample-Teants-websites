@@ -6,11 +6,13 @@ import { requireSession } from "@/lib/auth";
 import { addDays, format, parseISO } from "date-fns";
 import { pool } from "@/lib/db/client";
 import { day, ledger } from "@/lib/ledger";
+import { log } from "@/lib/log";
+import { money, toMinor } from "@/lib/money";
 import { firstOpenStart } from "@/lib/rent";
 const uuid = z.string().uuid();
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export async function changeRent(leaseId: string, _: string, form: FormData) {
-  await requireSession();
+  const user = await requireSession();
   const p = z.object({ amount: z.coerce.number().positive().max(1e10), startsOn: isoDay }).safeParse(Object.fromEntries(form));
   if (!p.success) return "Enter the new rent and the date it starts";
   const [l] = await ledger(pool, "WHERE l.id=$1", [uuid.parse(leaseId)]);
@@ -21,6 +23,7 @@ export async function changeRent(leaseId: string, _: string, form: FormData) {
   const last = (l.rent_history as { until: string }[]).at(-1)?.until;
   if (last && p.data.startsOn < last) return `An earlier rent change covers months until ${day(last)}. Choose a later date.`;
   await pool.query("UPDATE leases SET rent_history = rent_history || jsonb_build_array(jsonb_build_object('until', $3::text, 'amount', rent_amount)), rent_amount=$2 WHERE id=$1 AND end_date IS NULL", [leaseId, p.data.amount, p.data.startsOn]);
+  await log(user, `${user} changed the rent for ${l.full_name} in ${l.label} (${l.nickname}) from ${money(l.terms.amount, l.currency)} to ${money(toMinor(String(p.data.amount)), l.currency)}, starting ${day(p.data.startsOn)}.`, { house: l.house_id, unit: l.unit_id, tenant: l.tenant_id });
   revalidatePath("/", "layout");
   return "";
 }
@@ -50,8 +53,10 @@ export async function deleteTenant(id: string) {
   redirect("/tenants");
 }
 export async function setOwnerTag(tenantId: string, _: string, form: FormData) {
-  await requireSession();
-  await pool.query("UPDATE tenants SET is_owner=$2 WHERE id=$1", [uuid.parse(tenantId), form.get("owner") === "on"]);
+  const user = await requireSession();
+  const on = form.get("owner") === "on";
+  const t = (await pool.query("UPDATE tenants SET is_owner=$2 WHERE id=$1 RETURNING full_name", [uuid.parse(tenantId), on])).rows[0];
+  if (t) await log(user, `${user} ${on ? "marked" : "unmarked"} ${t.full_name} as an owner.`, { tenant: tenantId });
   revalidatePath("/", "layout");
   return "";
 }
