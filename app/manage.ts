@@ -3,15 +3,24 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
+import { addDays, format, parseISO } from "date-fns";
 import { pool } from "@/lib/db/client";
+import { day, ledger } from "@/lib/ledger";
+import { firstOpenStart } from "@/lib/rent";
 const uuid = z.string().uuid();
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export async function changeRent(leaseId: string, _: string, form: FormData) {
   await requireSession();
-  const amount = z.coerce.number().positive().max(1e10).safeParse(form.get("amount"));
-  if (!amount.success) return "Enter the new rent";
-  const { rowCount } = await pool.query(`UPDATE leases SET rent_history = rent_history || jsonb_build_array(jsonb_build_object('until', ((now() AT TIME ZONE 'Africa/Douala')::date + 1)::text, 'amount', rent_amount)), rent_amount=$2
-    WHERE id=$1 AND end_date IS NULL AND (currency <> 'XAF' OR $2::numeric = trunc($2::numeric))`, [uuid.parse(leaseId), amount.data]);
-  if (!rowCount) return "XAF has no decimals, and ended leases can't change";
+  const p = z.object({ amount: z.coerce.number().positive().max(1e10), startsOn: isoDay }).safeParse(Object.fromEntries(form));
+  if (!p.success) return "Enter the new rent and the date it starts";
+  const [l] = await ledger(pool, "WHERE l.id=$1", [uuid.parse(leaseId)]);
+  if (!l || l.end_date) return "This tenant has moved out, so the rent cannot change.";
+  if (l.currency === "XAF" && !Number.isInteger(p.data.amount)) return "XAF has no decimals";
+  const open = firstOpenStart(l.list) ?? l.start_date;
+  if (p.data.startsOn < open) return `Months until ${day(format(addDays(parseISO(open), -1), "yyyy-MM-dd"))} are already paid. The new rent starts on ${day(open)}. Please choose that date or later.`;
+  const last = (l.rent_history as { until: string }[]).at(-1)?.until;
+  if (last && p.data.startsOn < last) return `An earlier rent change covers months until ${day(last)}. Choose a later date.`;
+  await pool.query("UPDATE leases SET rent_history = rent_history || jsonb_build_array(jsonb_build_object('until', $3::text, 'amount', rent_amount)), rent_amount=$2 WHERE id=$1 AND end_date IS NULL", [leaseId, p.data.amount, p.data.startsOn]);
   revalidatePath("/", "layout");
   return "";
 }

@@ -13,11 +13,12 @@ import { Modal } from "@/components/modal";
 import { Bar, Go, Header, ghost } from "@/components/ui";
 import { endLease, recordPayment } from "@/app/actions";
 import { pool } from "@/lib/db/client";
+import { PaymentAmount } from "@/components/payment-amount";
 import { PhoneCopy } from "@/components/phone-copy";
 import type { Cur } from "@/lib/phone";
 import { day, ledger, statusLine, today } from "@/lib/ledger";
 import { money, toMinor } from "@/lib/money";
-import { redOn, rentColour, type Charge } from "@/lib/rent";
+import { firstOpenStart, redOn, rentColour, type Charge } from "@/lib/rent";
 const labels = { paid: ["Paid", "badge-ok"], ahead: ["Paid ahead", "badge-info"], pending: ["Pending", "badge-warn"], notpaid: ["Not paid", "badge-danger"], notdue: ["Not due yet", ""] };
 export default async function Tenant({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -54,14 +55,14 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
           </div>
           {l.since && <p className={`rounded-2xl px-4 py-3 font-bold ${l.colour === "pending" ? "bg-warn/10 text-warn" : "bg-danger/10 text-danger"}`}>{money(l.owed, l.currency)} still owed. {statusLine(l)}</p>}
           {!l.end_date && <Modal title="Change rent" className="btn btn-ghost" trigger="Change rent">
-            <p className="text-sm text-muted">Applies to periods starting after today, including ones paid ahead.</p>
-            <ActionForm single action={changeRent.bind(null, l.id)}><input name="amount" type="number" step="0.01" required defaultValue={l.terms.amount / 100} aria-label="New rent" className="field" /><Submit>Save rent</Submit></ActionForm>
+            <p className="text-sm text-muted">Months already paid for keep the old rent. The new rent starts on the date below or later.</p>
+            <ActionForm single action={changeRent.bind(null, l.id)}><input name="amount" type="number" step="0.01" required defaultValue={l.terms.amount / 100} aria-label="New rent" className="field" /><label>Starts on<input name="startsOn" type="date" required min={firstOpenStart(l.list) ?? l.start_date} defaultValue={firstOpenStart(l.list) ?? l.start_date} className="field" /></label><Submit>Save rent</Submit></ActionForm>
           </Modal>}
           <CoTenants leaseId={l.id} ended={!!l.end_date} />
           <Modal title="Record payment" className="btn btn-primary btn-go w-full justify-between !pl-6 sm:w-auto sm:gap-6" trigger={<><span>{l.mode === "outgoing" ? "Record payment we made" : "Record payment"}</span><Go /></>}>
             <ActionForm action={recordPayment.bind(null, l.id)}>
-              <label>Amount ({l.currency})<input name="amount" type="number" step="0.01" required defaultValue={(l.list.find((c: Charge) => c.paid < c.due)?.due ?? l.terms.amount) / 100} className="field" /></label>
-              <label>Paid on<input name="paidOn" type="date" required max={today()} defaultValue={today()} className="field" /></label>
+              <PaymentAmount terms={l.terms} paid={toMinor(l.paid)} currency={l.currency} today={today()} defaultValue={(l.list.find((c: Charge) => c.paid < c.due)?.due ?? l.terms.amount) / 100} />
+              <label>Date money was received<input name="paidOn" type="date" required max={today()} defaultValue={today()} className="field" /></label>
               <input type="hidden" name="paidBy" value={id} />
               <select name="method" aria-label="Method" className="field"><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="mobile_money">Mobile money</option><option value="other">Other</option></select>
               <input name="reference" placeholder="Reference" aria-label="Reference" className="field" />
@@ -70,7 +71,7 @@ export default async function Tenant({ params }: { params: Promise<{ id: string 
             </ActionForm>
           </Modal>
           <ul className="divide-y divide-line/10">{[...(l.list as Charge[])].reverse().map((c) => { const [name, tone] = labels[rentColour(c, today())]; return (
-            <li key={c.start} className="flex flex-wrap items-center justify-between gap-2 py-3"><span>{day(c.start)}</span><span className="flex flex-wrap items-center justify-end gap-2 text-right"><span className={`badge ${tone}`}>{name}</span>{c.paid < c.due && <span className="text-sm text-muted">Paid {money(c.paid, l.currency)} of {money(c.due, l.currency)}. Balance {money(c.due - c.paid, l.currency)}.</span>}{rentColour(c, today()) === "pending" && <span className="w-full text-right text-sm text-warn">Due {day(c.start)}. Turns red on {day(redOn(c))}.</span>}{rentColour(c, today()) === "notpaid" && <span className="w-full text-right text-sm text-danger">Not paid since {day(c.start)}.</span>}</span></li>); })}</ul>
+            <li key={c.start} className="flex flex-wrap items-center justify-between gap-2 py-3"><span>{day(c.start)}{c.opening && " · Brought forward"}</span><span className="flex flex-wrap items-center justify-end gap-2 text-right"><span className={`badge ${tone}`}>{name}</span>{c.paid < c.due && <span className="text-sm text-muted">Paid {money(c.paid, l.currency)} of {money(c.due, l.currency)}. Balance {money(c.due - c.paid, l.currency)}.</span>}{rentColour(c, today()) === "pending" && <span className="w-full text-right text-sm text-warn">Due {day(c.start)}. Turns red on {day(redOn(c))}.</span>}{rentColour(c, today()) === "notpaid" && <span className="w-full text-right text-sm text-danger">Not paid since {day(c.start)}.</span>}</span></li>); })}</ul>
           {payments.rows.some((p) => p.lease_id === l.id) && <div className="space-y-2">
             <h3 className="font-display text-2xl">Receipts</h3>
             {payments.rows.filter((p) => p.lease_id === l.id).map((p) => (

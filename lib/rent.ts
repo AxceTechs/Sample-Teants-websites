@@ -1,7 +1,7 @@
 import { addDays, addMonths, addWeeks, addYears, format, formatDuration, intervalToDuration, parseISO } from "date-fns";
 export type Unit = "day" | "week" | "month" | "year";
-export type Terms = { start: string; end?: string | null; trackFrom?: string | null; count: number; unit: Unit; amount: number; history?: { until: string; amount: number }[] };
-export type Charge = { start: string; end: string; due: number; paid: number };
+export type Terms = { start: string; end?: string | null; trackFrom?: string | null; count: number; unit: Unit; amount: number; opening?: number; history?: { until: string; amount: number }[] };
+export type Charge = { start: string; end: string; due: number; paid: number; opening?: boolean };
 const add = { day: addDays, week: addWeeks, month: addMonths, year: addYears };
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
 const nth = (t: Terms, k: number) => iso(add[t.unit](parseISO(t.start), k * t.count));
@@ -11,6 +11,7 @@ export function charges(t: Terms, today: string, paidTotal: number): Charge[] {
   const out: Charge[] = [];
   const limit = iso(addYears(parseISO(today), 5));
   let left = paidTotal, ahead = 0;
+  if (t.opening && t.opening > 0) { const d = t.trackFrom ?? t.start, paid = Math.min(left, t.opening); left -= paid; out.push({ start: d, end: d, due: t.opening, paid, opening: true }); }
   for (let k = 0; ; k++) {
     const start = nth(t, k);
     if (t.end && start > t.end) break;
@@ -40,6 +41,11 @@ export const sinceText = (from: string, to: string) =>
   formatDuration(intervalToDuration({ start: parseISO(from), end: parseISO(to) }), { format: ["years", "months", "days"] }) || "today";
 export const arrears = (cs: Charge[], today: string) =>
   cs.reduce((s, c) => s + (c.start <= today ? c.due - c.paid : 0), 0);
+/** Start of the first rent month that is not fully paid (or the next one if all are paid). */
+export const firstOpenStart = (cs: Charge[]) => {
+  const rent = cs.filter((c) => !c.opening);
+  return rent.find((c) => c.paid < c.due)?.start ?? (rent.length ? iso(addDays(parseISO(rent[rent.length - 1].end), 1)) : null);
+};
 export function paidUntil(cs: Charge[]) {
   let until: string | null = null;
   for (const c of cs) { if (c.paid < c.due) break; until = c.end; }

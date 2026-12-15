@@ -19,7 +19,7 @@ export function statusLine(l: { list: Charge[] }) {
 export async function ledger(db: Pool | PoolClient, where = "", args: string[] = []) {
   const { rows } = await db.query(`${LEASES} ${where}`, args);
   return rows.map((l) => {
-    const terms: Terms = { start: l.start_date, end: l.end_date, trackFrom: l.track_from, count: l.period_count, unit: l.period_unit, amount: toMinor(l.rent_amount),
+    const terms: Terms = { start: l.start_date, end: l.end_date, trackFrom: l.track_from, count: l.period_count, unit: l.period_unit, amount: toMinor(l.rent_amount), opening: toMinor(String(l.opening_balance ?? 0)),
       history: l.rent_history.map((x: { until: string; amount: number }) => ({ until: x.until, amount: toMinor(String(x.amount)) })) };
     const mode: "income" | "none" | "outgoing" = l.rent_mode ?? (l.is_owner ? "none" : "income");
     const list = mode === "none" ? [] : charges(terms, today(), toMinor(l.paid));

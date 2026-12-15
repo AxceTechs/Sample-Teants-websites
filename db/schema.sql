@@ -154,3 +154,4 @@ CREATE TABLE IF NOT EXISTS unit_files (id uuid PRIMARY KEY DEFAULT gen_random_uu
 ALTER TABLE collections ADD COLUMN IF NOT EXISTS currency currency_code NOT NULL DEFAULT 'XAF';
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_owner boolean NOT NULL DEFAULT false;
 ALTER TABLE leases ADD COLUMN IF NOT EXISTS rent_mode text CHECK (rent_mode IN ('income','none','outgoing'));
+ALTER TABLE leases ADD COLUMN IF NOT EXISTS opening_balance numeric(14,2) NOT NULL DEFAULT 0;

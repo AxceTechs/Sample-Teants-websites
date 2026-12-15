@@ -101,7 +101,7 @@ export async function deleteUnit(houseId: string, unitId: string) {
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const lease = z.object({ tenant: z.union([z.string().uuid(), z.literal("")]), name: z.string().trim().max(200), phone: z.string().trim().max(40),
   start: date, track: z.union([date, z.literal("")]), amount: z.coerce.number().positive(), count: z.coerce.number().int().min(1).max(3650),
-  unit: z.enum(["day", "week", "month", "year"]), currency: z.enum(["XAF", "NGN"]) });
+  unit: z.enum(["day", "week", "month", "year"]), currency: z.enum(["XAF", "NGN"]), opening: z.coerce.number().min(0).max(1e10), deposit: z.coerce.number().min(0).max(1e10) });
 export async function assignTenant(unitId: string, _: string, form: FormData) {
   const user = await requireSession();
   const p = lease.safeParse(Object.fromEntries(form));
@@ -111,7 +111,7 @@ export async function assignTenant(unitId: string, _: string, form: FormData) {
   if (!l.tenant) { const bad = await checkPerson(l.name, l.phone || null); if (bad) return bad; }
   if (l.currency === "XAF" && !Number.isInteger(l.amount)) return "XAF has no decimals";
   try {
-    await pool.query(ASSIGN, [l.tenant || null, l.name, l.phone || null, user, unitId, l.start, l.amount, l.count, l.unit, l.currency, l.track || null]);
+    await pool.query(ASSIGN, [l.tenant || null, l.name, l.phone || null, user, unitId, l.start, l.amount, l.count, l.unit, l.currency, l.track || null, l.opening, l.deposit]);
   } catch (e) {
     if (duplicate(e)) return "A tenant already lives in this apartment";
     throw e;

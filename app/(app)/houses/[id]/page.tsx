@@ -144,6 +144,8 @@ export default async function House({ params }: { params: Promise<{ id: string }
                   <label>Period<select name="unit" defaultValue="month" className="field"><option value="day">days</option><option value="week">weeks</option><option value="month">months</option><option value="year">years</option></select></label>
                   <label>Start date<input name="start" type="date" defaultValue={today} required className="field" /></label>
                   <label>Start counting rent from (optional)<input name="track" type="date" className="field" /></label>
+                  <label>Money still owed from before (optional)<input name="opening" type="number" step="0.01" min="0" defaultValue={0} className="field" /></label>
+                  <label>Deposit (security money, optional)<input name="deposit" type="number" step="0.01" min="0" defaultValue={0} className="field" /></label>
                   <Submit>Add tenant</Submit>
                 </ActionForm>
                 <form action={deleteUnit.bind(null, id, u.id)} className="flex justify-center"><Submit quiet ask={`Delete ${u.label}? Files in its safe may be lost.`}><Trash2 size={16} />Delete unit</Submit></form>

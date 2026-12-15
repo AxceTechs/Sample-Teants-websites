@@ -43,7 +43,7 @@ function TopCards({ all, month, soon, segs }: { all: Awaited<ReturnType<typeof l
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link href="/arrears" className={card}><Coins size={22} /><span className="block text-sm text-muted">Money still owed</span>
           {owed.length ? owed.map((x) => <span key={x.c} className="block"><b className="text-lg">{money(x.y + x.r, x.c)}</b><span className="block text-xs"><span className="text-warn">{money(x.y, x.c)} pending</span> · <span className="text-danger">{money(x.r, x.c)} not paid</span></span></span>) : <b className="block text-lg text-ok">Nothing owed</b>}</Link>
-        <div className={card}><ArrowDownToLine size={22} /><span className="block text-sm text-muted">Received this month</span>{got.length ? got.map((x) => <b key={x.c} className="block text-lg">{money(x.v, x.c)}</b>) : <b className="block text-lg">0</b>}</div>
+        <Link href="/receipts" className={card}><ArrowDownToLine size={22} /><span className="block text-sm text-muted">Received this month</span>{got.length ? got.map((x) => <b key={x.c} className="block text-lg">{money(x.v, x.c)}</b>) : <b className="block text-lg">0</b>}</Link>
         <div className={`${card} flex items-center gap-3`}><Ring value={t.lived} total={t.total} /><span className="min-w-0"><House size={18} /><span className="block text-sm text-muted">Apartments lived in</span><b className="block text-lg">{t.lived} of {t.total}</b><span className="text-xs text-muted">{t.empty} empty</span></span></div>
         <div className={card}><Clock size={22} /><span className="block text-sm text-muted">Rent running out soon</span><b className="block text-lg">{soon} {soon === 1 ? "tenant" : "tenants"}</b></div>
       </div>
